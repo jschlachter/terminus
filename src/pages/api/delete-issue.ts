@@ -31,10 +31,10 @@ export const DELETE: APIRoute = async ({ request }) => {
     });
   }
 
-  const filePath = join(process.cwd(), 'src', 'issues', `${id}.md`);
+  const filePath = join(process.cwd(), 'content', 'issues', `${id}.md`);
 
-  // Ensure the resolved path stays within src/issues/
-  const issuesDir = join(process.cwd(), 'src', 'issues');
+  // Ensure the resolved path stays within content/issues/
+  const issuesDir = join(process.cwd(), 'content', 'issues');
   if (!filePath.startsWith(issuesDir + sep) && filePath !== issuesDir) {
     return new Response(JSON.stringify({ error: 'Invalid issue id.' }), {
       status: 400,

@@ -1,5 +1,7 @@
 # build output
-dist/
+/dist/
+/web/dist/*
+!/web/dist/.gitkeep
 # generated types
 .astro/
 

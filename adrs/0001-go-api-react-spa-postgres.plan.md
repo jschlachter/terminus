@@ -1,6 +1,6 @@
 # Plan: Go API, React SPA and PostgreSQL
 
-- **Status:** Ready
+- **Status:** In progress
 - **Decision:** [ADR 0001](0001-go-api-react-spa-postgres.md)
 
 ## Goal
@@ -50,11 +50,11 @@ Allowed values and required fields come from `src/content.config.ts` and the cur
 ## Tasks
 
 ### 1. Go service and database
-- [ ] **Change:** add `go.mod`, the initial migration (run with `goose`), `sqlc` queries and `cmd/terminus`. Read `DATABASE_URL` and `PORT` (default 4321) from the environment. Retry the database connection at startup for up to 30 seconds. Embed `time/tzdata` so US Central works in a minimal image.
+- [x] **Change:** add `go.mod`, the initial migration (run with `goose`), `sqlc` queries and `cmd/terminus`. Read `DATABASE_URL` and `PORT` (default 4321) from the environment. Retry the database connection at startup for up to 30 seconds. Embed `time/tzdata` so US Central works in a minimal image.
 - **Verify:** the service starts against an empty local PostgreSQL container and creates the schema. A second start changes nothing.
 
 ### 2. Events and issues API
-- [ ] **Change:** implement the endpoints above with Huma on the standard library router (`humago`). Express the validation in `src/pages/api/*.ts` as struct tags where possible. Wrap handlers in `http.CrossOriginProtection`, to keep cross-site write protection.
+- [x] **Change:** implement the endpoints above with Huma on the standard library router (`humago`). Express the validation in `src/pages/api/*.ts` as struct tags where possible. Wrap handlers in `http.CrossOriginProtection`, to keep cross-site write protection.
 - **Verify:** Go tests against a real PostgreSQL (`TEST_DATABASE_URL`) cover:
   - create, read, update and delete for both types
   - rejected input and missing IDs
@@ -63,11 +63,11 @@ Allowed values and required fields come from `src/content.config.ts` and the cur
   - a cross-origin write being refused
 
 ### 3. API documentation
-- [ ] **Change:** set Huma's docs renderer to Scalar at `/api/docs`. Give every operation a summary, description and tag (Events or Issues), and every field a description and example, including that event times are US Central. Add `terminus openapi`, which prints the document without needing a database.
+- [x] **Change:** set Huma's docs renderer to Scalar at `/api/docs`. Give every operation a summary, description and tag (Events or Issues), and every field a description and example, including that event times are US Central. Add `terminus openapi`, which prints the document without needing a database.
 - **Verify:** a test fails if any operation lacks a summary, description or tag. In a browser, open `/api/docs`, read both sections, and create and delete an event using Scalar's request client.
 
 ### 4. Import existing content
-- [ ] **Change:** move `src/events` and `src/issues` to `content/`. Implement `terminus import <dir>`, reading frontmatter and body, and treating event times as US Central. Run it in one transaction, and refuse if either table already has rows.
+- [x] **Change:** move `src/events` and `src/issues` to `content/`. Point the Astro content config and `src/pages/api/*.ts` at the new location, so the Astro app keeps working until task 8 (task 5 compares against it). Implement `terminus import <dir>`, reading frontmatter and body, and treating event times as US Central. Run it in one transaction, and refuse if either table already has rows.
 - **Verify:** a test imports `content/` and gets 9 events and 10 issues. "Client Demo — Terminus v2" is stored as `2026-07-16T15:00:00Z`. A second import is refused.
 
 ### 5. Frontend shell and read-only pages

@@ -82,7 +82,7 @@ export const POST: APIRoute = async ({ request }) => {
     ? `${frontmatterLines.join('\n')}\n\n${body}\n`
     : `${frontmatterLines.join('\n')}\n`;
 
-  const dir = join(process.cwd(), 'src', 'events', year, month);
+  const dir = join(process.cwd(), 'content', 'events', year, month);
   const filePath = join(dir, `${slug}.md`);
 
   // Check for existing file to avoid accidental overwrite

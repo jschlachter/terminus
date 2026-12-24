@@ -3,7 +3,7 @@ import { glob } from 'astro/loaders';
 
 export const collections = {
 	events: defineCollection({
-		loader: glob({ pattern: '*/*/*.md', base: './src/events' }),
+		loader: glob({ pattern: '*/*/*.md', base: './content/events' }),
 		schema: z.object({
 			title: z.string(),
 			date: z.coerce.date(),
@@ -15,7 +15,7 @@ export const collections = {
 		}),
 	}),
 	issues: defineCollection({
-		loader: glob({ pattern: '*/*/*.md', base: './src/issues' }),
+		loader: glob({ pattern: '*/*/*.md', base: './content/issues' }),
 		schema: z.object({
 			title: z.string(),
 			date: z.coerce.date(),

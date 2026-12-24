@@ -118,9 +118,9 @@ export const PUT: APIRoute = async ({ request }) => {
     });
   }
 
-  const filePath = join(process.cwd(), 'src', 'issues', `${id}.md`);
+  const filePath = join(process.cwd(), 'content', 'issues', `${id}.md`);
 
-  const issuesDir = join(process.cwd(), 'src', 'issues');
+  const issuesDir = join(process.cwd(), 'content', 'issues');
   if (!filePath.startsWith(issuesDir + sep) && filePath !== issuesDir) {
     return new Response(JSON.stringify({ error: 'Invalid issue id.' }), {
       status: 400,

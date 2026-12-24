@@ -31,10 +31,10 @@ export const DELETE: APIRoute = async ({ request }) => {
     });
   }
 
-  const filePath = join(process.cwd(), 'src', 'events', `${id}.md`);
+  const filePath = join(process.cwd(), 'content', 'events', `${id}.md`);
 
-  // Ensure the resolved path stays within src/events/
-  const eventsDir = join(process.cwd(), 'src', 'events');
+  // Ensure the resolved path stays within content/events/
+  const eventsDir = join(process.cwd(), 'content', 'events');
   if (!filePath.startsWith(eventsDir + sep) && filePath !== eventsDir) {
     return new Response(JSON.stringify({ error: 'Invalid event id.' }), {
       status: 400,
