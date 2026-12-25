@@ -1,21 +1,25 @@
-# build output
-dist/
-# generated types
-.astro/
+# built by `go build ./cmd/terminus`
+/terminus
+
+# frontend build, embedded in the Go binary
+/web/dist/*
+!/web/dist/.gitkeep
+
+# written by `pnpm generate:api`
+/web/openapi.json
 
 # dependencies
 node_modules/
 
 # logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
+*.log
 
 # environment variables
 .env
 .env.production
+
+# database backups
+*.dump
 
 # macOS-specific files
 .DS_Store
