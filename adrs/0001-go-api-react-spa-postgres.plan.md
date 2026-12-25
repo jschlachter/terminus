@@ -1,6 +1,6 @@
 # Plan: Go API, React SPA and PostgreSQL
 
-- **Status:** In progress
+- **Status:** Implemented
 - **Decision:** [ADR 0001](0001-go-api-react-spa-postgres.md)
 
 ## Goal
@@ -80,11 +80,11 @@ Allowed values and required fields come from `src/content.config.ts` and the cur
 - **Verify:** Vitest covers the tag input (comma, Enter, Backspace, paste, duplicates) and the resolve dialog's body text. In a browser, create, edit and delete an event; create, edit, resolve and delete an issue; and confirm that a validation error appears beside its field without losing what was typed.
 
 ### 7. Single binary, containers and Quadlet
-- [ ] **Change:** embed `web/dist` in Go, with a committed placeholder so `go build` works before the frontend is built. Replace the `Containerfile` with Node and Go build stages and a minimal non-root runtime image. Add Quadlet units for the network, database volume, PostgreSQL and the app, with the database credentials in Podman secrets.
+- [x] **Change:** embed `web/dist` in Go, with a committed placeholder so `go build` works before the frontend is built. Replace the `Containerfile` with Node and Go build stages and a minimal non-root runtime image. Add Quadlet units for the network, database volume, PostgreSQL and the app, with the database credentials in Podman secrets.
 - **Verify:** start both containers, import `content/`, and open `/api/docs` and an `/issues/<id>` URL directly. Create an issue, restart both containers, and confirm it's still there. Confirm PostgreSQL isn't reachable from the host.
 
 ### 8. Remove Astro and update docs
-- [ ] **Change:** delete the Astro source, config and root Node files, and `.github/instructions/astro.instructions.md`. Update `.vscode/`, `.gitignore`, `.dockerignore`, `README.md`, `AGENTS.md` and `CLAUDE.md`. The README covers development, tests, the API docs, regenerating types, import, deployment, manual `pg_dump` backup and restore, and the warning that there is no login.
+- [x] **Change:** delete the Astro source, config and root Node files, and `.github/instructions/astro.instructions.md`. Update `.vscode/`, `.gitignore`, `.dockerignore`, `README.md`, `AGENTS.md` and `CLAUDE.md`. The README covers development, tests, the API docs, regenerating types, import, deployment, manual `pg_dump` backup and restore, and the warning that there is no login.
 - **Verify:** no Astro references remain outside `adrs/`. Following the README from a clean clone gives a working app. All tests pass.
 
 ## Open questions

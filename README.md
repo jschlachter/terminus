@@ -1,89 +1,151 @@
 # Terminus
 
-Terminus is a self-hosted team calendar and issue tracker built with [Astro](https://astro.build). Events and issues are stored as Markdown files with YAML frontmatter, browsable and editable through a simple web UI — no database required.
+Terminus is a self-hosted team calendar and issue tracker. It is a React app served by a single Go binary, with its data in PostgreSQL.
 
-## ✨ Features
+> [!WARNING]
+> Terminus has no login. Anyone who can reach it can read, change and delete everything, so keep it on a trusted network.
 
-- **Work-week calendar** — view scheduled events (meetings, workshops, social events, deadlines) grouped by day, with a week picker to navigate forward and back.
-- **Issue tracker** — file, browse, and triage issues with status, priority, category, assignee, and tags.
-- **File-based content** — events and issues are plain Markdown files under [src/events](src/events) and [src/issues](src/issues), organized by year/month, powered by [Astro Content Collections](https://docs.astro.build/en/guides/content-collections/).
-- **Full CRUD via API routes** — create, update, and delete events/issues through server-rendered API endpoints in [src/pages/api](src/pages/api).
-- **Styled with Tailwind CSS** — dark-themed UI using [Tailwind CSS v4](https://tailwindcss.com/).
+## Features
 
-## 🧱 Tech Stack
+- **Work-week calendar:** meetings, workshops, social events and deadlines grouped by day, with a week picker.
+- **Issue tracker:** issues with status, priority, category, assignee, due date and tags, and a dialog for recording how each was resolved.
+- **Markdown** in event and issue details.
+- **Documented HTTP API** with a page for trying it out.
 
-- [Astro 7](https://astro.build) (server output via [@astrojs/node](https://docs.astro.build/en/guides/integrations-guide/node/))
-- [Tailwind CSS 4](https://tailwindcss.com/)
-- [Zod](https://zod.dev/) for content schema validation
-- TypeScript
+Event times are entered and shown in US Central (`America/Chicago`) for everyone.
 
-## 📦 Prerequisites
+## Development
 
-- [Node.js](https://nodejs.org/) 18+
-- [pnpm](https://pnpm.io/)
+You need [Go](https://go.dev/) 1.27+, [Node.js](https://nodejs.org/) 24+, [pnpm](https://pnpm.io/) and [Podman](https://podman.io/).
 
-## 🚀 Getting Started
-
-Clone the repository and install dependencies:
+Start a development database. It uses port 5433 to stay clear of any PostgreSQL you already run:
 
 ```bash
-git clone https://github.com/jschlachter/terminus.git
-cd terminus
-pnpm install
+podman run -d --name terminus-dev-db -p 127.0.0.1:5433:5432 \
+  -e POSTGRES_USER=terminus -e POSTGRES_PASSWORD=terminus \
+  docker.io/library/postgres:18-alpine
 ```
 
-Start the development server:
+Start the API on port 4321. It creates the schema on first start, and the import fills it with sample content:
 
 ```bash
+export DATABASE_URL=postgres://terminus:terminus@127.0.0.1:5433/terminus
+go run ./cmd/terminus import content
+go run ./cmd/terminus
+```
+
+In another terminal, start the frontend and open <http://localhost:5173>:
+
+```bash
+cd web
+pnpm install
 pnpm dev
 ```
 
-The site will be available at `http://localhost:4321`.
+To run it as one binary instead, build the frontend first. The Go build embeds `web/dist`:
 
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command          | Action                                            |
-| :--------------- | :------------------------------------------------ |
-| `pnpm install`   | Install dependencies                              |
-| `pnpm dev`       | Start local dev server at `localhost:4321`        |
-| `pnpm build`     | Build the production site to `./dist/`            |
-| `pnpm preview`   | Preview the production build locally              |
-| `pnpm astro ...` | Run CLI commands like `astro add`, `astro check`  |
-
-## 🚀 Project Structure
-
-```
-.
-├── public/                  # Static assets
-├── src/
-│   ├── assets/               # Images and other bundled assets
-│   ├── components/           # Reusable Astro components (e.g. WeekPicker)
-│   ├── events/YYYY/MM/*.md   # Event content, organized by year/month
-│   ├── issues/YYYY/MM/*.md   # Issue content, organized by year/month
-│   ├── layouts/               # Shared page layouts
-│   ├── pages/                 # Routes, including API endpoints under pages/api
-│   ├── styles/                # Global styles (Tailwind)
-│   └── content.config.ts     # Content collection schemas (events, issues)
-├── astro.config.mjs
-├── package.json
-└── tsconfig.json
+```bash
+(cd web && pnpm build)
+go build ./cmd/terminus
+./terminus
 ```
 
-## 📅 Adding Events or Issues
+### Settings
 
-Events and issues can be created through the web UI (`/events/new` and `/issues/new`), or by adding a Markdown file directly under `src/events/YYYY/MM/` or `src/issues/YYYY/MM/` with the appropriate frontmatter. See [src/content.config.ts](src/content.config.ts) for the full schema of each collection.
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string. Required. The standard `PG*` variables, such as `PGPASSWORD`, fill in anything it leaves out. |
+| `PORT` | Port to listen on. Defaults to 4321. |
 
-## 🤝 Contributing
+### Tests
 
-Contributions are welcome! Please open an issue to discuss significant changes before submitting a pull request.
+```bash
+TEST_DATABASE_URL=postgres://terminus:terminus@127.0.0.1:5433/terminus go test ./...
+cd web && pnpm test
+```
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/my-feature`)
-3. Commit your changes
-4. Push to your branch and open a pull request
+Each Go database test creates and drops its own database on that server. Without `TEST_DATABASE_URL` those tests are skipped.
 
-## 📄 License
+### Generated code
 
-This project is licensed under the [MIT License](LICENSE).
+Commit the results of both:
+
+- **API types:** after changing the API, run `pnpm generate:api` in `web/`. It updates `web/src/api-types.ts` from the Go code.
+- **Queries:** after changing `internal/db/queries.sql` or adding a migration, run `go generate ./internal/db`.
+
+## API
+
+A running server documents its own API:
+
+- `/api/docs`: reference with a built-in request client. The page loads a script from unpkg.com, so viewing it needs internet access.
+- `/api/openapi.json` and `/api/openapi.yaml`: the OpenAPI 3.1 document. `terminus openapi` prints it without a server or database.
+
+The request client on `/api/docs` changes real data.
+
+## Importing Markdown
+
+`terminus import <dir>` loads `events/YYYY/MM/*.md` and `issues/YYYY/MM/*.md` from a directory laid out like [`content/`](content). Frontmatter fields have the same names as in the API. The import runs in one transaction and refuses to start if the database already has any events or issues.
+
+## Deployment
+
+[`deploy/quadlet`](deploy/quadlet) has rootless Podman units for the app, PostgreSQL, their network and the database volume. They need a Linux host with systemd and Podman 5 or later. Run everything as the user that will own the containers.
+
+1. Build the image:
+
+   ```bash
+   podman build -t localhost/terminus:latest .
+   ```
+
+2. Create the database password:
+
+   ```bash
+   openssl rand -hex 24 | tr -d '\n' | podman secret create terminus-db-password -
+   ```
+
+3. Install and start the units:
+
+   ```bash
+   mkdir -p ~/.config/containers/systemd/terminus
+   cp deploy/quadlet/* ~/.config/containers/systemd/terminus/
+   systemctl --user daemon-reload
+   systemctl --user start terminus.service
+   ```
+
+4. Keep them running after you log out, and start them at boot:
+
+   ```bash
+   loginctl enable-linger
+   ```
+
+Terminus is now on port 4321 on every network interface. To limit it to the host, for example behind a reverse proxy, change `PublishPort` in `terminus.container` to `127.0.0.1:4321:4321`. PostgreSQL is not published; only the app can reach it.
+
+To import content into a new deployment:
+
+```bash
+podman run --rm --network terminus -v ./content:/content:ro,z \
+  --secret terminus-db-password,type=env,target=PGPASSWORD \
+  -e DATABASE_URL=postgres://terminus@terminus-db:5432/terminus \
+  localhost/terminus:latest import /content
+```
+
+To update, rebuild the image and run `systemctl --user restart terminus.service`. New migrations run at startup, so take a backup first.
+
+### Backup and restore
+
+Backups are manual. Nothing else keeps a copy of the data.
+
+```bash
+podman exec terminus-db pg_dump -U terminus -Fc terminus > terminus.dump
+```
+
+Restoring replaces everything in the database:
+
+```bash
+systemctl --user stop terminus.service
+podman exec -i terminus-db pg_restore -U terminus -d terminus --clean --if-exists --single-transaction < terminus.dump
+systemctl --user start terminus.service
+```
+
+## License
+
+[MIT](LICENSE)

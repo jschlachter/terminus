@@ -1,0 +1,27 @@
+[Unit]
+Description=Terminus database
+
+# No PublishPort: only containers on the terminus network can reach PostgreSQL.
+[Container]
+ContainerName=terminus-db
+Image=docker.io/library/postgres:18-alpine
+Network=terminus.network
+Volume=terminus-db.volume:/var/lib/postgresql
+Environment=POSTGRES_USER=terminus
+Environment=POSTGRES_DB=terminus
+Secret=terminus-db-password,type=env,target=POSTGRES_PASSWORD
+NoNewPrivileges=true
+# -h avoids the socket-only server that runs while the database is first created.
+HealthCmd=pg_isready -h 127.0.0.1 -U terminus
+HealthInterval=10s
+HealthStartPeriod=60s
+HealthOnFailure=kill
+Notify=healthy
+
+[Service]
+Restart=always
+# The first start may have to pull the image.
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target
