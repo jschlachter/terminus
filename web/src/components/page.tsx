@@ -61,7 +61,10 @@ export function MetaItem({ icon, label, accent, tile = 'bg-gray-800', children }
 
 export function ErrorAlert({ message }: { message: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), []);
+  useEffect(() => {
+    // Not returned: newer browsers return a promise, which React would call as a cleanup.
+    void ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, []);
   return (
     <div ref={ref} role="alert" className="scroll-mt-28 mb-6 rounded-xl border border-red-500/40 bg-red-500/10 text-red-300 px-5 py-4 text-sm font-medium">
       {message}

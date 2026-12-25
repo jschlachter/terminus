@@ -33,9 +33,9 @@ function IssueDetail({ issue }: { issue: Issue }) {
 
   return (
     <>
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-wrap items-center justify-between gap-y-3 mb-8">
         <BackLink to="/issues">Back to issues</BackLink>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <CopyLinkButton />
           {!editing && <ActionButton icon="edit" color="amber" onClick={() => edit(true)}>Edit</ActionButton>}
           {(issue.status === 'open' || issue.status === 'in-progress') && (

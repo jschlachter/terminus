@@ -15,7 +15,8 @@ export function Modal({ width, onClose, children }: { width: string; onClose: ()
         e.preventDefault();
         onClose();
       }}
-      onClick={e => e.target === e.currentTarget && onClose()}
+      // Not onClick, which also fires when a text selection ends over the backdrop.
+      onMouseDown={e => e.target === e.currentTarget && onClose()}
       className={`rounded-2xl border border-gray-700 bg-gray-900 text-gray-100 p-0 shadow-2xl backdrop:bg-black/60 ${width} w-full mx-auto`}
     >
       {children}
