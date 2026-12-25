@@ -1,3 +1,6 @@
+# built by `go build ./cmd/terminus`
+/terminus
+
 # frontend build, embedded in the Go binary
 /web/dist/*
 !/web/dist/.gitkeep
