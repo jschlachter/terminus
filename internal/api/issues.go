@@ -13,7 +13,7 @@ import (
 
 // IssueInput is the editable part of an issue.
 type IssueInput struct {
-	Title          string   `json:"title" yaml:"title" pattern:"\\S" patternDescription:"not blank" doc:"Issue title." example:"Login page throws 500 on invalid credentials"`
+	Title          string   `json:"title" yaml:"title" pattern:"\\S" patternDescription:"non-blank" doc:"Issue title." example:"Login page throws 500 on invalid credentials"`
 	Date           string   `json:"date" yaml:"date" format:"date" doc:"Day the issue was submitted, as YYYY-MM-DD." example:"2026-07-18"`
 	Status         string   `json:"status" yaml:"status" enum:"open,in-progress,resolved,closed" doc:"Where the issue is in its lifecycle." example:"open"`
 	Priority       string   `json:"priority,omitempty" yaml:"priority" enum:"low,medium,high,critical" doc:"How urgent the issue is." example:"high"`

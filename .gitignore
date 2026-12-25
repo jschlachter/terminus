@@ -21,3 +21,6 @@ pnpm-debug.log*
 
 # macOS-specific files
 .DS_Store
+
+# written by `pnpm generate:api`
+/web/openapi.json

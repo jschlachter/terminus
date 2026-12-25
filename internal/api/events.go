@@ -13,7 +13,7 @@ import (
 
 // EventInput is the editable part of an event.
 type EventInput struct {
-	Title       string `json:"title" yaml:"title" pattern:"\\S" patternDescription:"not blank" doc:"Event title." example:"Sprint Planning"`
+	Title       string `json:"title" yaml:"title" pattern:"\\S" patternDescription:"non-blank" doc:"Event title." example:"Sprint Planning"`
 	Date        string `json:"date" yaml:"date" format:"date" doc:"Day of the event in US Central (America/Chicago), as YYYY-MM-DD." example:"2026-07-16"`
 	StartTime   string `json:"startTime" yaml:"startTime" pattern:"^([01][0-9]|2[0-3]):[0-5][0-9]$" patternDescription:"24-hour HH:MM" doc:"Start time in US Central (America/Chicago), as 24-hour HH:MM." example:"10:00"`
 	EndTime     string `json:"endTime" yaml:"endTime" pattern:"^([01][0-9]|2[0-3]):[0-5][0-9]$" patternDescription:"24-hour HH:MM" doc:"End time in US Central (America/Chicago), as 24-hour HH:MM. Must be after the start time." example:"11:00"`

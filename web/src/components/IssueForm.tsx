@@ -1,0 +1,88 @@
+import { useState } from 'react';
+import { type Issue, type IssueInput, useSaveIssue } from '../api';
+import { today } from '../dates';
+import { issueCategories } from '../styles';
+import { accents, BodyField, Divider, Field, fieldErrors, FormCard, InputField, optional, SelectField, TextAreaField } from './fields';
+import { TagInput } from './TagInput';
+
+const statuses = { open: 'Open', 'in-progress': 'In Progress', resolved: 'Resolved', closed: 'Closed' };
+const priorities = { '': '— None —', low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' };
+const categories = {
+  '': '— None —',
+  ...Object.fromEntries(Object.entries(issueCategories).map(([value, { label }]) => [value, label])),
+};
+
+/** Creates an issue, or edits the one given. */
+export function IssueForm({ issue, onSaved, onCancel }: {
+  issue?: Issue;
+  onSaved: (issue: Issue) => void;
+  onCancel: () => void;
+}) {
+  const save = useSaveIssue(issue?.id);
+  const [tags, setTags] = useState(issue?.tags ?? []);
+  const errors = fieldErrors(save.error);
+  const accent = issue ? 'amber' : 'rose';
+  const { ring } = accents[accent];
+
+  const onSubmit = (data: FormData) => {
+    const input: IssueInput = {
+      title: optional(data, 'title') ?? '',
+      date: optional(data, 'date') ?? '',
+      status: data.get('status') as Issue['status'],
+      priority: optional(data, 'priority'),
+      category: optional(data, 'category'),
+      reporter: optional(data, 'reporter'),
+      assignee: optional(data, 'assignee'),
+      dueDate: optional(data, 'dueDate'),
+      tags,
+      description: optional(data, 'description'),
+      body: optional(data, 'body'),
+      // Set by the resolve dialog and not shown here, so keep them as they are.
+      resolvedDate: issue?.resolvedDate,
+      resolvedBy: issue?.resolvedBy,
+      resolutionType: issue?.resolutionType,
+    };
+    save.mutate(input, { onSuccess: onSaved });
+  };
+
+  return (
+    <FormCard
+      accent={accent}
+      editing={issue && 'Editing Issue'}
+      submitLabel={issue ? 'Save Changes' : save.isPending ? 'Submitting…' : 'Submit Issue'}
+      pending={save.isPending}
+      error={save.error}
+      onSubmit={onSubmit}
+      onCancel={onCancel}
+    >
+      <InputField name="title" label="Title" required ring={ring} error={errors.title} defaultValue={issue?.title} placeholder="e.g. Login page throws 500 on invalid credentials" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <InputField name="date" label="Date submitted" type="date" required ring={ring} error={errors.date} defaultValue={issue?.date ?? today()} />
+        <SelectField name="status" label="Status" required ring={ring} error={errors.status} defaultValue={issue?.status} options={statuses} />
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <SelectField name="priority" label="Priority" ring={ring} error={errors.priority} defaultValue={issue?.priority} options={priorities} />
+        <SelectField name="category" label="Category" ring={ring} error={errors.category} defaultValue={issue?.category} options={categories} />
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <InputField name="reporter" label="Reporter" ring={ring} error={errors.reporter} defaultValue={issue?.reporter} placeholder="Name or email" />
+        <InputField name="assignee" label="Assignee" ring={ring} error={errors.assignee} defaultValue={issue?.assignee} placeholder="Name or email" />
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <InputField name="dueDate" label="Due date" type="date" ring={ring} error={errors.dueDate} defaultValue={issue?.dueDate} />
+        <Field name="tags" label="Tags" hint="comma or Enter to add" error={errors.tags}>
+          <TagInput id="tags" tags={tags} onChange={setTags} accent={accent} />
+        </Field>
+      </div>
+      <TextAreaField name="description" label="Short description" hint="shown in the issue list" ring={ring} error={errors.description} rows={3} defaultValue={issue?.description} placeholder="Brief one-or-two sentence summary of the issue…" />
+      <Divider />
+      <BodyField
+        label="Issue details"
+        ring={ring}
+        error={errors.body}
+        defaultValue={issue?.body}
+        placeholder={'## Steps to Reproduce\n\n1. Navigate to…\n2. Click…\n3. Observe…\n\n## Expected Behaviour\n\n## Actual Behaviour\n\n## Additional Context'}
+      />
+    </FormCard>
+  );
+}

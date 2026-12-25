@@ -1,0 +1,99 @@
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router';
+import { type Event, eventQuery, isMissing, useDelete } from '../api';
+import { DeleteDialog } from '../components/DeleteDialog';
+import { EventForm } from '../components/EventForm';
+import { Markdown } from '../components/Markdown';
+import { ActionButton, BackLink, LoadStatus, MetaItem } from '../components/page';
+import { formatLongDate } from '../dates';
+import { eventCategories, noEventCategory } from '../styles';
+
+export function EventPage() {
+  const { id = '' } = useParams();
+  const { data: event, error } = useQuery(eventQuery(id));
+  if (isMissing(error)) return <Navigate to="/" replace />;
+  if (!event) return <LoadStatus error={error} />;
+  return <EventDetail key={event.id} event={event} />;
+}
+
+function EventDetail({ event }: { event: Event }) {
+  const navigate = useNavigate();
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const deletion = useDelete('events', event.id);
+
+  const edit = (on: boolean) => {
+    setEditing(on);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <>
+      <div className="flex items-center justify-between mb-8">
+        <BackLink to="/">Back to calendar</BackLink>
+        <div className="flex items-center gap-2">
+          {!editing && <ActionButton icon="edit" color="amber" onClick={() => edit(true)}>Edit</ActionButton>}
+          <ActionButton icon="trash" color="red" onClick={() => setDeleting(true)}>Delete</ActionButton>
+        </div>
+      </div>
+
+      {deleting && (
+        <DeleteDialog
+          kind="event"
+          title={event.title}
+          pending={deletion.isPending}
+          error={deletion.error}
+          onConfirm={() => deletion.mutate(undefined, { onSuccess: () => navigate('/') })}
+          onClose={() => {
+            setDeleting(false);
+            deletion.reset();
+          }}
+        />
+      )}
+
+      {editing ? (
+        <EventForm event={event} onSaved={() => edit(false)} onCancel={() => edit(false)} />
+      ) : (
+        <EventView event={event} />
+      )}
+    </>
+  );
+}
+
+function EventView({ event }: { event: Event }) {
+  const style = event.category ? eventCategories[event.category] : noEventCategory;
+  return (
+    <>
+      <div className={`rounded-2xl border border-gray-800 bg-gray-900/50 overflow-hidden mb-10 shadow-xl ${style.glow}`}>
+        <div className={`h-1 w-full ${style.dot}`} />
+        <div className="p-6 md:p-8">
+          {event.category && (
+            <span className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border font-semibold capitalize mb-4 ${style.badge}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} />
+              {event.category}
+            </span>
+          )}
+          <h1 className="text-3xl md:text-4xl font-bold text-white tracking-tight leading-tight mb-6">{event.title}</h1>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <MetaItem icon="calendar" label="Date" accent={style.accent}>
+              <div className="text-sm text-gray-200">{formatLongDate(event.date)}</div>
+            </MetaItem>
+            <MetaItem icon="clock" label="Time" accent={style.accent}>
+              <div className="text-sm text-gray-200 tabular-nums">{event.startTime} – {event.endTime}</div>
+            </MetaItem>
+            {event.location && (
+              <MetaItem icon="location" label="Location" accent={style.accent}>
+                <div className="text-sm text-gray-200">{event.location}</div>
+              </MetaItem>
+            )}
+          </div>
+          {event.description && (
+            <p className="mt-6 pt-6 border-t border-gray-800 text-gray-400 leading-relaxed">{event.description}</p>
+          )}
+        </div>
+      </div>
+      {event.body && <Markdown body={event.body} linkClass="prose-a:text-indigo-400" />}
+    </>
+  );
+}

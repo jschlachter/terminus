@@ -71,12 +71,12 @@ Allowed values and required fields come from `src/content.config.ts` and the cur
 - **Verify:** a test imports `content/` and gets 9 events and 10 issues. "Client Demo — Terminus v2" is stored as `2026-07-16T15:00:00Z`. A second import is refused.
 
 ### 5. Frontend shell and read-only pages
-- [ ] **Change:** set up `web/` with Vite, React, React Router, TanStack Query and Tailwind 4 with the typography plugin. Proxy `/api` to Go in development. Add a `pnpm generate:api` script that runs `terminus openapi` through `openapi-typescript`, and commit the generated types. Run that tool with `pnpm dlx`, because it needs TypeScript 5 and the project uses 7. Port the layout and user menu, week picker, calendar (`/`), issue list, and both detail pages. Render Markdown with `react-markdown` and `remark-gfm`, without raw HTML.
+- [x] **Change:** set up `web/` with Vite, React, React Router, TanStack Query and Tailwind 4 with the typography plugin. Proxy `/api` to Go in development. Add a `pnpm generate:api` script that runs `terminus openapi` through `openapi-typescript`, and commit the generated types. Run that tool with `pnpm dlx`, because it needs TypeScript 5 and the project uses 7. Port the layout and user menu, week picker, calendar (`/`), issue list, and both detail pages. Render Markdown with `react-markdown` and `remark-gfm`, without raw HTML.
 - Fix two existing bugs along the way: links to `/calendar`, which has no page, go to `/`; and a body with no headings is shown instead of hidden.
 - **Verify:** `tsc` and the Vite build pass. Compare each page side by side with the Astro version at desktop and mobile widths, using the week of 2026-07-13.
 
 ### 6. Forms and edit flows
-- [ ] **Change:** build one event form and one issue form, each shared by create and edit. Port the tag input, delete confirmation, resolve dialog (which appends Resolution and Notes to the body) and copy link. After a save, refresh the affected queries instead of reloading the page.
+- [x] **Change:** build one event form and one issue form, each shared by create and edit. Port the tag input, delete confirmation, resolve dialog (which appends Resolution and Notes to the body) and copy link. After a save, refresh the affected queries instead of reloading the page.
 - **Verify:** Vitest covers the tag input (comma, Enter, Backspace, paste, duplicates) and the resolve dialog's body text. In a browser, create, edit and delete an event; create, edit, resolve and delete an issue; and confirm that a validation error appears beside its field without losing what was typed.
 
 ### 7. Single binary, containers and Quadlet
