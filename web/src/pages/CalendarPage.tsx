@@ -4,7 +4,7 @@ import { type Event, eventsQuery } from '../api';
 import { Icon } from '../components/Icon';
 import { LoadStatus } from '../components/page';
 import { WeekPicker } from '../components/WeekPicker';
-import { formatDate, formatWeek, isDate, today, workWeek } from '../dates';
+import { formatDate, formatDays, isDate, today, weekOf } from '../dates';
 import { eventCategories, noEventCategory } from '../styles';
 
 const count = (n: number) => `${n} event${n === 1 ? '' : 's'}`;
@@ -13,8 +13,11 @@ export function CalendarPage() {
   const [params, setParams] = useSearchParams();
   const dateParam = params.get('date') ?? '';
   const date = isDate(dateParam) ? dateParam : today();
-  const week = workWeek(date);
-  const { data: events, error } = useQuery(eventsQuery(week[0], week[4]));
+  const week = weekOf(date);
+  const { data: events, error } = useQuery(eventsQuery(week[0], week[6]));
+  // Saturday and Sunday are only shown when something is on them.
+  const days = week.filter((day, i) => i < 5 || events?.some(e => e.date === day));
+  const label = formatDays(days);
 
   return (
     <>
@@ -25,18 +28,18 @@ export function CalendarPage() {
             Work Week
           </span>
           <Link
-            to="/events/new"
+            to={`/events/new?week=${date}`}
             className="inline-flex items-center gap-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg transition-colors"
           >
             <Icon name="plus" className="w-3.5 h-3.5" />
             New event
           </Link>
         </div>
-        <h1 className="text-4xl font-bold tracking-tight text-white">{formatWeek(week)}</h1>
+        <h1 className="text-4xl font-bold tracking-tight text-white">{label}</h1>
         <p className="mt-2 text-sm text-gray-500">{events ? `${count(events.length)} scheduled` : '\u00a0'}</p>
       </div>
 
-      <WeekPicker date={date} onChange={d => setParams({ date: d }, { preventScrollReset: true })} />
+      <WeekPicker date={date} label={label} onChange={d => setParams({ date: d }, { preventScrollReset: true })} />
 
       <div className="flex flex-wrap gap-3 mb-8">
         {Object.entries(eventCategories).map(([category, style]) => (
@@ -49,7 +52,7 @@ export function CalendarPage() {
 
       {events ? (
         <div className="space-y-4">
-          {week.map(day => (
+          {days.map(day => (
             <Day key={day} day={day} events={events.filter(e => e.date === day)} />
           ))}
         </div>

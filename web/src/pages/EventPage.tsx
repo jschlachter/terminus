@@ -22,6 +22,7 @@ function EventDetail({ event }: { event: Event }) {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const deletion = useDelete('events', event.id);
+  const calendar = `/?date=${event.date}`;
 
   const edit = (on: boolean) => {
     setEditing(on);
@@ -31,7 +32,7 @@ function EventDetail({ event }: { event: Event }) {
   return (
     <>
       <div className="flex items-center justify-between mb-8">
-        <BackLink to="/">Back to calendar</BackLink>
+        <BackLink to={calendar}>Back to calendar</BackLink>
         <div className="flex items-center gap-2">
           {!editing && <ActionButton icon="edit" color="amber" onClick={() => edit(true)}>Edit</ActionButton>}
           <ActionButton icon="trash" color="red" onClick={() => setDeleting(true)}>Delete</ActionButton>
@@ -44,7 +45,7 @@ function EventDetail({ event }: { event: Event }) {
           title={event.title}
           pending={deletion.isPending}
           error={deletion.error}
-          onConfirm={() => deletion.mutate(undefined, { onSuccess: () => navigate('/') })}
+          onConfirm={() => deletion.mutate(undefined, { onSuccess: () => navigate(calendar) })}
           onClose={() => {
             setDeleting(false);
             deletion.reset();
