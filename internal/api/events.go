@@ -2,11 +2,13 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/jschlachter/terminus/internal/db"
 )
@@ -21,6 +23,12 @@ type EventInput struct {
 	Category    string `json:"category,omitempty" yaml:"category" enum:"meeting,workshop,social,deadline" doc:"Kind of event." example:"meeting"`
 	Description string `json:"description,omitempty" yaml:"description" doc:"Short summary shown on calendar cards." example:"Kick off the next two-week sprint."`
 	Body        string `json:"body,omitempty" yaml:"-" doc:"Event details in Markdown." example:"## Agenda\n\n- Review the backlog"`
+}
+
+// EventUpdate replaces an event, unless it has changed since UpdatedAt.
+type EventUpdate struct {
+	EventInput
+	UpdatedAt time.Time `json:"updatedAt" doc:"The updatedAt value of the version being edited. The update is refused if the event has changed since." example:"2026-07-01T14:30:00Z"`
 }
 
 // Event is a stored event.
@@ -157,12 +165,12 @@ func registerEvents(api huma.API, q *db.Queries) {
 		Method:      http.MethodPut,
 		Path:        "/api/events/{id}",
 		Summary:     "Update an event",
-		Description: "Replaces every editable field of an event. Optional fields that are left out are cleared.",
+		Description: "Replaces every editable field of an event. Optional fields that are left out are cleared. If the event has changed since the given updatedAt, the request is refused with 409 and nothing is saved.",
 		Tags:        tags,
-		Errors:      []int{http.StatusNotFound},
+		Errors:      []int{http.StatusNotFound, http.StatusConflict},
 	}, func(ctx context.Context, in *struct {
 		EventID
-		Body EventInput
+		Body EventUpdate
 	}) (*eventOutput, error) {
 		p, err := in.Body.Params()
 		if err != nil {
@@ -177,7 +185,14 @@ func registerEvents(api huma.API, q *db.Queries) {
 			Category:    p.Category,
 			Description: p.Description,
 			Body:        p.Body,
+			UpdatedAt:   in.Body.UpdatedAt,
 		})
+		if errors.Is(err, pgx.ErrNoRows) {
+			// Either the event has changed or it doesn't exist.
+			if _, err = q.GetEvent(ctx, in.ID); err == nil {
+				return nil, huma.Error409Conflict("the event has changed since it was loaded")
+			}
+		}
 		if err != nil {
 			return nil, queryError(err, "event")
 		}

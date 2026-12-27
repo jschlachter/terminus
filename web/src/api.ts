@@ -4,6 +4,7 @@ import type { components } from './api-types';
 type Schemas = components['schemas'];
 export type Event = Schemas['Event'];
 export type EventInput = Schemas['EventInput'];
+export type EventUpdate = Schemas['EventUpdate'];
 export type Issue = Schemas['Issue'];
 export type IssueInput = Schemas['IssueInput'];
 export type IssueUpdate = Schemas['IssueUpdate'];
@@ -85,7 +86,7 @@ function useSave<Input, Item extends { id: number }>(kind: 'events' | 'issues', 
   });
 }
 
-export const useSaveEvent = (id?: number) => useSave<EventInput, Event>('events', id);
+export const useSaveEvent = (id?: number) => useSave<EventInput | EventUpdate, Event>('events', id);
 export const useSaveIssue = (id?: number) => useSave<IssueInput | IssueUpdate, Issue>('issues', id);
 
 /** Changes only the given fields of an issue. */

@@ -42,7 +42,7 @@ export interface paths {
         get: operations["get-event"];
         /**
          * Update an event
-         * @description Replaces every editable field of an event. Optional fields that are left out are cleared.
+         * @description Replaces every editable field of an event. Optional fields that are left out are cleared. If the event has changed since the given updatedAt, the request is refused with 409 and nothing is saved.
          */
         put: operations["update-event"];
         post?: never;
@@ -266,6 +266,58 @@ export interface components {
              * @example Sprint Planning
              */
             title: string;
+        };
+        EventUpdate: {
+            /**
+             * @description Event details in Markdown.
+             * @example ## Agenda
+             *
+             *     - Review the backlog
+             */
+            body?: string;
+            /**
+             * @description Kind of event.
+             * @example meeting
+             * @enum {string}
+             */
+            category?: "meeting" | "workshop" | "social" | "deadline";
+            /**
+             * Format: date
+             * @description Day of the event in US Central (America/Chicago), as YYYY-MM-DD.
+             * @example 2026-07-16
+             */
+            date: string;
+            /**
+             * @description Short summary shown on calendar cards.
+             * @example Kick off the next two-week sprint.
+             */
+            description?: string;
+            /**
+             * @description End time in US Central (America/Chicago), as 24-hour HH:MM. Must be after the start time.
+             * @example 11:00
+             */
+            endTime: string;
+            /**
+             * @description Where the event takes place.
+             * @example Conference Room A
+             */
+            location?: string;
+            /**
+             * @description Start time in US Central (America/Chicago), as 24-hour HH:MM.
+             * @example 10:00
+             */
+            startTime: string;
+            /**
+             * @description Event title.
+             * @example Sprint Planning
+             */
+            title: string;
+            /**
+             * Format: date-time
+             * @description The updatedAt value of the version being edited. The update is refused if the event has changed since.
+             * @example 2026-07-01T14:30:00Z
+             */
+            updatedAt: string;
         };
         Issue: {
             /**
@@ -700,7 +752,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EventInput"];
+                "application/json": components["schemas"]["EventUpdate"];
             };
         };
         responses: {
@@ -715,6 +767,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

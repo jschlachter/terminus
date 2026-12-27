@@ -340,7 +340,7 @@ const updateEvent = `-- name: UpdateEvent :one
 UPDATE events
 SET title = $1, starts_at = $2, ends_at = $3, location = $4, category = $5,
     description = $6, body = $7, updated_at = now()
-WHERE id = $8
+WHERE id = $8 AND updated_at = $9
 RETURNING id, title, starts_at, ends_at, location, category, description, body, created_at, updated_at
 `
 
@@ -353,6 +353,7 @@ type UpdateEventParams struct {
 	Description string
 	Body        string
 	ID          int64
+	UpdatedAt   time.Time
 }
 
 func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event, error) {
@@ -365,6 +366,7 @@ func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event
 		arg.Description,
 		arg.Body,
 		arg.ID,
+		arg.UpdatedAt,
 	)
 	var i Event
 	err := row.Scan(

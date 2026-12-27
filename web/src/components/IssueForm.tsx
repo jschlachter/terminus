@@ -3,7 +3,7 @@ import { isConflict, type Issue, type IssueInput, useSaveIssue } from '../api';
 import { today } from '../dates';
 import { issueCategories } from '../styles';
 import { accents, BodyField, Divider, Field, fieldErrors, FormCard, InputField, optional, SelectField, TextAreaField } from './fields';
-import { ErrorAlert } from './page';
+import { ConflictAlert } from './page';
 import type { IssueDraft } from './QuickAdd';
 import { TagInput } from './TagInput';
 
@@ -65,17 +65,7 @@ export function IssueForm({ issue: latest, initial, onSaved, onCancel }: {
       onSubmit={onSubmit}
       onCancel={onCancel}
     >
-      {conflict && (
-        <ErrorAlert
-          message={
-            <>
-              Not saved: this issue has changed since you started editing. Your text is still here. Open the{' '}
-              <a href={`/issues/${issue?.id}`} target="_blank" className="underline hover:text-red-200">latest version</a>{' '}
-              in a new tab and make your changes there.
-            </>
-          }
-        />
-      )}
+      {conflict && <ConflictAlert kind="issue" href={`/issues/${issue?.id}`} />}
       <InputField name="title" label="Title" required ring={ring} error={errors.title} defaultValue={values?.title} placeholder="e.g. Login page throws 500 on invalid credentials" />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <InputField name="date" label="Date submitted" type="date" required ring={ring} error={errors.date} defaultValue={issue?.date ?? today()} />
