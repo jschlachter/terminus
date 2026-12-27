@@ -15,10 +15,11 @@ afterEach(() => {
 });
 
 /** Opens the app at a path, with an API that stores issues and rejects a title of "bad". */
-function setup(path = '/') {
+function setup(path = '/', saveDelay = 0) {
   const saved: IssueInput[] = [];
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     if (init?.method === 'POST') {
+      await new Promise(resolve => setTimeout(resolve, saveDelay));
       const issue = JSON.parse(init.body as string) as IssueInput;
       if (issue.title === 'bad') {
         return Response.json({ detail: 'validation failed', errors: [{ location: 'body.title', message: 'Pick another title' }] }, { status: 422 });
@@ -105,8 +106,21 @@ test('a draft survives closing the dialog and changing pages', async () => {
   expect(values()).toEqual(['Printer jam', 'high', 'Dev Team', '2026-08-01']);
 });
 
-test('more details carries the values to the full form, and saving there clears the draft', async () => {
-  const { user, saved } = setup('/issues/new');
+test('a draft started while the last one is saving is kept', async () => {
+  const { user, saved } = setup('/', 300);
+  await user.click(openButton());
+  await user.type(field(/Title/), 'Printer jam{Enter}');
+  await user.click(dialog().getByRole('button', { name: 'Cancel' }));
+  await user.click(openButton());
+  await user.clear(field(/Title/));
+  await user.type(field(/Title/), 'Next issue');
+  expect(saved).toHaveLength(0);
+  await within(dialog().getByRole('status')).findByText('Printer jam');
+  expect(field(/Title/).value).toBe('Next issue');
+});
+
+test('more details carries the values to the full form, and saving there clears the draft for good', async () => {
+  const { user, saved, router } = setup('/issues/new');
   await fill(user, 'Printer jam');
   await user.click(dialog().getByRole('button', { name: 'More details' }));
   await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>(/Title/).value).toBe('Printer jam'));
@@ -115,6 +129,8 @@ test('more details carries the values to the full form, and saving there clears 
   await screen.findByRole('heading', { level: 1, name: 'Printer jam' });
   expect(saved[0]).toMatchObject({ title: 'Printer jam', priority: 'high', assignee: 'Dev Team', dueDate: '2026-08-01' });
 
+  await act(() => router.navigate(-1));
+  expect((await screen.findByLabelText<HTMLInputElement>(/Title/)).value).toBe('');
   await user.click(openButton());
   expect(values()).toEqual(['', '', '', '']);
 });

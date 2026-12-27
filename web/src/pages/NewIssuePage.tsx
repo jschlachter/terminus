@@ -29,7 +29,8 @@ export function NewIssuePage() {
         initial={draft}
         onSaved={issue => {
           if (draft) clearDraft();
-          navigate(`/issues/${issue.id}`);
+          // Going back would otherwise fill in the saved draft again.
+          navigate(`/issues/${issue.id}`, { replace: Boolean(draft) });
         }}
         onCancel={() => navigate('/issues')}
       />

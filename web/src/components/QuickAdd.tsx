@@ -29,6 +29,8 @@ export function QuickAdd({ draft, onChange }: { draft: IssueDraft; onChange: (dr
   // Kept here and not in the dialog, so that a save still finishes if the dialog is closed.
   const save = useSaveIssue();
   const saving = useRef(false);
+  /** Whether the draft has changed since it was last submitted. */
+  const edited = useRef(false);
   const title = useRef<HTMLInputElement>(null);
 
   useEffect(() => setOpen(false), [pathname]);
@@ -37,6 +39,7 @@ export function QuickAdd({ draft, onChange }: { draft: IssueDraft; onChange: (dr
     // isPending only changes on the next render, too late for a double click.
     if (saving.current) return;
     saving.current = true;
+    edited.current = false;
     messages.dismiss();
     const input: IssueInput = {
       title: draft.title.trim(),
@@ -48,7 +51,9 @@ export function QuickAdd({ draft, onChange }: { draft: IssueDraft; onChange: (dr
     };
     save.mutate(input, {
       onSuccess: issue => {
-        if (addAnother) {
+        if (edited.current) {
+          // Keep what was typed while saving.
+        } else if (addAnother) {
           onChange({ ...draft, title: '', dueDate: '' });
           title.current?.focus();
         } else {
@@ -84,7 +89,10 @@ export function QuickAdd({ draft, onChange }: { draft: IssueDraft; onChange: (dr
           titleRef={title}
           pending={save.isPending}
           error={save.error}
-          onChange={onChange}
+          onChange={changed => {
+            edited.current = true;
+            onChange(changed);
+          }}
           onSubmit={submit}
           onMoreDetails={() => {
             setOpen(false);
