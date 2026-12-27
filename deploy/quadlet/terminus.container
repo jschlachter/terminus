@@ -1,0 +1,24 @@
+[Unit]
+Description=Terminus
+Requires=terminus-db.service
+After=terminus-db.service
+
+[Container]
+ContainerName=terminus
+# Built from this repository: podman build -t localhost/terminus:latest .
+Image=localhost/terminus:latest
+Pull=never
+Network=terminus.network
+# There is no login. Use 127.0.0.1:4321:4321 to keep it off the network.
+PublishPort=4321:4321
+Environment=DATABASE_URL=postgres://terminus@terminus-db:5432/terminus
+Secret=terminus-db-password,type=env,target=PGPASSWORD
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

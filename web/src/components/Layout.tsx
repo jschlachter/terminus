@@ -1,0 +1,40 @@
+import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { Icon, type IconName } from './Icon';
+import { UserMenu } from './UserMenu';
+
+export function Layout() {
+  const { pathname } = useLocation();
+  return (
+    <>
+      <header className="sticky top-0 z-50 border-b border-gray-800 bg-gray-950/90 backdrop-blur-sm">
+        <div className="max-w-3xl mx-auto px-4 md:px-6 h-10 flex items-center justify-end border-b border-gray-800/70">
+          <UserMenu />
+        </div>
+        <nav>
+          <div className="max-w-3xl mx-auto px-4 md:px-6 flex items-center gap-1 h-12">
+            <NavTab to="/" icon="calendar" label="Calendar" active={pathname === '/' || pathname.startsWith('/events')} />
+            <NavTab to="/issues" icon="alert" label="Issues" active={pathname.startsWith('/issues')} />
+          </div>
+        </nav>
+      </header>
+      <div className="min-h-screen bg-gray-950 text-gray-100">
+        <div className="max-w-3xl mx-auto px-4 py-10 md:px-6">
+          <Outlet />
+        </div>
+      </div>
+      <ScrollRestoration />
+    </>
+  );
+}
+
+function NavTab({ to, icon, label, active }: { to: string; icon: IconName; label: string; active: boolean }) {
+  return (
+    <Link
+      to={to}
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${active ? 'bg-gray-800 text-white' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-900'}`}
+    >
+      <Icon name={icon} />
+      {label}
+    </Link>
+  );
+}

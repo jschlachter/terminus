@@ -1,31 +1,22 @@
-# syntax=docker/dockerfile:1
-
-FROM node:22-alpine AS base
-WORKDIR /app
-RUN corepack enable
-
-FROM base AS deps
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+FROM docker.io/library/node:24-alpine AS web
+WORKDIR /src/web
+RUN npm install -g pnpm@12
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
+COPY web ./
+RUN pnpm build
 
-FROM deps AS build
-COPY . .
-RUN pnpm run build
-RUN pnpm prune --prod
+FROM docker.io/library/golang:1.27-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd ./cmd
+COPY internal ./internal
+COPY web/embed.go ./web/
+COPY --from=web /src/web/dist ./web/dist
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /terminus ./cmd/terminus
 
-FROM base AS runtime
-ENV NODE_ENV=production
-ENV HOST=0.0.0.0
-ENV PORT=4321
-
-RUN addgroup -S astro && adduser -S astro -G astro
-
-COPY --from=build /app/dist ./dist
-COPY --from=build /app/package.json ./package.json
-COPY --from=build /app/node_modules ./node_modules
-
-USER astro
-
+FROM gcr.io/distroless/static-debian13:nonroot
+COPY --from=build /terminus /terminus
 EXPOSE 4321
-
-CMD ["node", "./dist/server/entry.mjs"]
+ENTRYPOINT ["/terminus"]

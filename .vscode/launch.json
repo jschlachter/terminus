@@ -2,10 +2,20 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "command": "./node_modules/.bin/astro dev",
-      "name": "Development server",
+      "name": "API server",
+      "type": "go",
       "request": "launch",
-      "type": "node-terminal"
+      "program": "${workspaceFolder}/cmd/terminus",
+      "env": {
+        "DATABASE_URL": "postgres://terminus:terminus@127.0.0.1:5433/terminus"
+      }
+    },
+    {
+      "name": "Frontend dev server",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "pnpm dev",
+      "cwd": "${workspaceFolder}/web"
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Plan: Go API, React SPA and PostgreSQL
 
-- **Status:** Ready
+- **Status:** Implemented
 - **Decision:** [ADR 0001](0001-go-api-react-spa-postgres.md)
 
 ## Goal
@@ -50,11 +50,11 @@ Allowed values and required fields come from `src/content.config.ts` and the cur
 ## Tasks
 
 ### 1. Go service and database
-- [ ] **Change:** add `go.mod`, the initial migration (run with `goose`), `sqlc` queries and `cmd/terminus`. Read `DATABASE_URL` and `PORT` (default 4321) from the environment. Retry the database connection at startup for up to 30 seconds. Embed `time/tzdata` so US Central works in a minimal image.
+- [x] **Change:** add `go.mod`, the initial migration (run with `goose`), `sqlc` queries and `cmd/terminus`. Read `DATABASE_URL` and `PORT` (default 4321) from the environment. Retry the database connection at startup for up to 30 seconds. Embed `time/tzdata` so US Central works in a minimal image.
 - **Verify:** the service starts against an empty local PostgreSQL container and creates the schema. A second start changes nothing.
 
 ### 2. Events and issues API
-- [ ] **Change:** implement the endpoints above with Huma on the standard library router (`humago`). Express the validation in `src/pages/api/*.ts` as struct tags where possible. Wrap handlers in `http.CrossOriginProtection`, to keep cross-site write protection.
+- [x] **Change:** implement the endpoints above with Huma on the standard library router (`humago`). Express the validation in `src/pages/api/*.ts` as struct tags where possible. Wrap handlers in `http.CrossOriginProtection`, to keep cross-site write protection.
 - **Verify:** Go tests against a real PostgreSQL (`TEST_DATABASE_URL`) cover:
   - create, read, update and delete for both types
   - rejected input and missing IDs
@@ -63,28 +63,28 @@ Allowed values and required fields come from `src/content.config.ts` and the cur
   - a cross-origin write being refused
 
 ### 3. API documentation
-- [ ] **Change:** set Huma's docs renderer to Scalar at `/api/docs`. Give every operation a summary, description and tag (Events or Issues), and every field a description and example, including that event times are US Central. Add `terminus openapi`, which prints the document without needing a database.
+- [x] **Change:** set Huma's docs renderer to Scalar at `/api/docs`. Give every operation a summary, description and tag (Events or Issues), and every field a description and example, including that event times are US Central. Add `terminus openapi`, which prints the document without needing a database.
 - **Verify:** a test fails if any operation lacks a summary, description or tag. In a browser, open `/api/docs`, read both sections, and create and delete an event using Scalar's request client.
 
 ### 4. Import existing content
-- [ ] **Change:** move `src/events` and `src/issues` to `content/`. Implement `terminus import <dir>`, reading frontmatter and body, and treating event times as US Central. Run it in one transaction, and refuse if either table already has rows.
+- [x] **Change:** move `src/events` and `src/issues` to `content/`. Point the Astro content config and `src/pages/api/*.ts` at the new location, so the Astro app keeps working until task 8 (task 5 compares against it). Implement `terminus import <dir>`, reading frontmatter and body, and treating event times as US Central. Run it in one transaction, and refuse if either table already has rows.
 - **Verify:** a test imports `content/` and gets 9 events and 10 issues. "Client Demo — Terminus v2" is stored as `2026-07-16T15:00:00Z`. A second import is refused.
 
 ### 5. Frontend shell and read-only pages
-- [ ] **Change:** set up `web/` with Vite, React, React Router, TanStack Query and Tailwind 4 with the typography plugin. Proxy `/api` to Go in development. Add a `pnpm generate:api` script that runs `terminus openapi` through `openapi-typescript`, and commit the generated types. Run that tool with `pnpm dlx`, because it needs TypeScript 5 and the project uses 7. Port the layout and user menu, week picker, calendar (`/`), issue list, and both detail pages. Render Markdown with `react-markdown` and `remark-gfm`, without raw HTML.
+- [x] **Change:** set up `web/` with Vite, React, React Router, TanStack Query and Tailwind 4 with the typography plugin. Proxy `/api` to Go in development. Add a `pnpm generate:api` script that runs `terminus openapi` through `openapi-typescript`, and commit the generated types. Run that tool with `pnpm dlx`, because it needs TypeScript 5 and the project uses 7. Port the layout and user menu, week picker, calendar (`/`), issue list, and both detail pages. Render Markdown with `react-markdown` and `remark-gfm`, without raw HTML.
 - Fix two existing bugs along the way: links to `/calendar`, which has no page, go to `/`; and a body with no headings is shown instead of hidden.
 - **Verify:** `tsc` and the Vite build pass. Compare each page side by side with the Astro version at desktop and mobile widths, using the week of 2026-07-13.
 
 ### 6. Forms and edit flows
-- [ ] **Change:** build one event form and one issue form, each shared by create and edit. Port the tag input, delete confirmation, resolve dialog (which appends Resolution and Notes to the body) and copy link. After a save, refresh the affected queries instead of reloading the page.
+- [x] **Change:** build one event form and one issue form, each shared by create and edit. Port the tag input, delete confirmation, resolve dialog (which appends Resolution and Notes to the body) and copy link. After a save, refresh the affected queries instead of reloading the page.
 - **Verify:** Vitest covers the tag input (comma, Enter, Backspace, paste, duplicates) and the resolve dialog's body text. In a browser, create, edit and delete an event; create, edit, resolve and delete an issue; and confirm that a validation error appears beside its field without losing what was typed.
 
 ### 7. Single binary, containers and Quadlet
-- [ ] **Change:** embed `web/dist` in Go, with a committed placeholder so `go build` works before the frontend is built. Replace the `Containerfile` with Node and Go build stages and a minimal non-root runtime image. Add Quadlet units for the network, database volume, PostgreSQL and the app, with the database credentials in Podman secrets.
+- [x] **Change:** embed `web/dist` in Go, with a committed placeholder so `go build` works before the frontend is built. Replace the `Containerfile` with Node and Go build stages and a minimal non-root runtime image. Add Quadlet units for the network, database volume, PostgreSQL and the app, with the database credentials in Podman secrets.
 - **Verify:** start both containers, import `content/`, and open `/api/docs` and an `/issues/<id>` URL directly. Create an issue, restart both containers, and confirm it's still there. Confirm PostgreSQL isn't reachable from the host.
 
 ### 8. Remove Astro and update docs
-- [ ] **Change:** delete the Astro source, config and root Node files, and `.github/instructions/astro.instructions.md`. Update `.vscode/`, `.gitignore`, `.dockerignore`, `README.md`, `AGENTS.md` and `CLAUDE.md`. The README covers development, tests, the API docs, regenerating types, import, deployment, manual `pg_dump` backup and restore, and the warning that there is no login.
+- [x] **Change:** delete the Astro source, config and root Node files, and `.github/instructions/astro.instructions.md`. Update `.vscode/`, `.gitignore`, `.dockerignore`, `README.md`, `AGENTS.md` and `CLAUDE.md`. The README covers development, tests, the API docs, regenerating types, import, deployment, manual `pg_dump` backup and restore, and the warning that there is no login.
 - **Verify:** no Astro references remain outside `adrs/`. Following the README from a clean clone gives a working app. All tests pass.
 
 ## Open questions

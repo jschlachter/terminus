@@ -1,0 +1,95 @@
+import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { components } from './api-types';
+
+type Schemas = components['schemas'];
+export type Event = Schemas['Event'];
+export type EventInput = Schemas['EventInput'];
+export type Issue = Schemas['Issue'];
+export type IssueInput = Schemas['IssueInput'];
+
+export class ApiError extends Error {
+  status: number;
+  /** Messages by field name, for errors in the request body. */
+  fields: Record<string, string>;
+
+  constructor(status: number, problem: Schemas['ErrorModel']) {
+    super(problem.detail ?? 'Something went wrong. Please try again.');
+    this.status = status;
+    this.fields = Object.fromEntries(
+      (problem.errors ?? [])
+        .filter(e => e.location?.startsWith('body.'))
+        .map(e => [e.location!.slice('body.'.length), e.message ?? 'Invalid value']),
+    );
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error('Network error. Please try again.');
+  }
+  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({})));
+  return res.status === 204 ? (undefined as T) : res.json();
+}
+
+export const eventsQuery = (from: string, to: string) =>
+  queryOptions({
+    queryKey: ['events', { from, to }],
+    queryFn: () => request<Event[]>('GET', `/api/events?from=${from}&to=${to}`),
+  });
+
+export const eventQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['events', id],
+    queryFn: () => request<Event>('GET', `/api/events/${encodeURIComponent(id)}`),
+  });
+
+export const issuesQuery = queryOptions({
+  queryKey: ['issues'],
+  queryFn: () => request<Issue[]>('GET', '/api/issues'),
+});
+
+export const issueQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['issues', id],
+    queryFn: () => request<Issue>('GET', `/api/issues/${encodeURIComponent(id)}`),
+  });
+
+/** Creates an item, or updates it when id is given, and refreshes the affected queries. */
+function useSave<Input, Item extends { id: number }>(kind: 'events' | 'issues', id?: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Input) =>
+      id === undefined
+        ? request<Item>('POST', `/api/${kind}`, input)
+        : request<Item>('PUT', `/api/${kind}/${id}`, input),
+    onSuccess: item => {
+      queryClient.setQueryData([kind, String(item.id)], item);
+      void queryClient.invalidateQueries({ queryKey: [kind] });
+    },
+  });
+}
+
+export const useSaveEvent = (id?: number) => useSave<EventInput, Event>('events', id);
+export const useSaveIssue = (id?: number) => useSave<IssueInput, Issue>('issues', id);
+
+export function useDelete(kind: 'events' | 'issues', id: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => request<void>('DELETE', `/api/${kind}/${id}`),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: [kind, String(id)] });
+      void queryClient.invalidateQueries({ queryKey: [kind] });
+    },
+  });
+}
+
+/** True when a detail page's ID doesn't match anything, including one that isn't a number. */
+export const isMissing = (error: Error | null) =>
+  error instanceof ApiError && (error.status === 404 || error.status === 422);
