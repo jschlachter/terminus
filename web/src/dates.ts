@@ -16,11 +16,11 @@ export function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Monday to Friday of the week containing date. */
-export function workWeek(date: string): string[] {
+/** Monday to Sunday of the week containing date. */
+export function weekOf(date: string): string[] {
   const day = parse(date).getUTCDay();
   const monday = addDays(date, day === 0 ? -6 : 1 - day);
-  return [0, 1, 2, 3, 4].map(i => addDays(monday, i));
+  return [0, 1, 2, 3, 4, 5, 6].map(i => addDays(monday, i));
 }
 
 export const formatDate = (date: string, options: Intl.DateTimeFormatOptions) =>
@@ -29,8 +29,9 @@ export const formatDate = (date: string, options: Intl.DateTimeFormatOptions) =>
 export const formatLongDate = (date: string) =>
   formatDate(date, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
-export const formatWeek = (week: string[]) =>
-  `${formatDate(week[0], { month: 'long', day: 'numeric' })} – ${formatDate(week[4], { month: 'long', day: 'numeric', year: 'numeric' })}`;
+/** The range from the first to the last of the given days. */
+export const formatDays = (days: string[]) =>
+  `${formatDate(days[0], { month: 'long', day: 'numeric' })} – ${formatDate(days[days.length - 1], { month: 'long', day: 'numeric', year: 'numeric' })}`;
 
 export const daysBetween = (from: string, to: string) =>
   (parse(to).getTime() - parse(from).getTime()) / 86_400_000;

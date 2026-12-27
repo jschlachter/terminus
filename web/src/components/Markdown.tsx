@@ -14,6 +14,7 @@ const proseClass = `prose prose-invert prose-gray max-w-none
   prose-a:no-underline hover:prose-a:underline
   prose-hr:border-gray-800
   prose-code:text-emerald-300 prose-code:bg-gray-800/60 prose-code:rounded prose-code:px-1
+  prose-code:before:content-none prose-code:after:content-none
   prose-pre:bg-[#24292e] [&_pre_code]:bg-transparent`;
 
 export function Markdown({ body, linkClass }: { body: string; linkClass: string }) {

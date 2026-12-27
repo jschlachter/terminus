@@ -1,2 +1,9 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
+
+/* Behind the translucent header, and past the ends of the page when overscrolling. */
+@layer base {
+  body {
+    @apply bg-gray-950;
+  }
+}
