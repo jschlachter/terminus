@@ -8,7 +8,7 @@ Terminus is a self-hosted team calendar and issue tracker. It is a React app ser
 ## Features
 
 - **Work-week calendar:** meetings, workshops, social events and deadlines grouped by day, with a week picker.
-- **Issue tracker:** issues with status, priority, category, assignee, due date and tags, and a dialog for recording how each was resolved. The list shows what needs attention first, with search and filters you can bookmark and share.
+- **Issue tracker:** issues with status, priority, category, assignee, due date and tags, a quick way to add one from any page, and a dialog for recording how each was resolved. The list shows what needs attention first, with search and filters you can bookmark and share.
 - **Markdown** in event and issue details.
 - **Documented HTTP API** with a page for trying it out.
 

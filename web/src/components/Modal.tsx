@@ -1,9 +1,10 @@
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useLayoutEffect, useRef } from 'react';
 
 /** A modal dialog, open for as long as it is rendered. */
-export function Modal({ width, onClose, children }: { width: string; onClose: () => void; children: ReactNode }) {
+export function Modal({ label, width, onClose, children }: { label?: string; width: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  // A layout effect closes the dialog while it is still in the page, so focus returns to where it was.
+  useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
     return () => dialog.close();
@@ -11,12 +12,17 @@ export function Modal({ width, onClose, children }: { width: string; onClose: ()
   return (
     <dialog
       ref={ref}
+      aria-label={label}
       onCancel={e => {
         e.preventDefault();
         onClose();
       }}
       // Not onClick, which also fires when a text selection ends over the backdrop.
-      onMouseDown={e => e.target === e.currentTarget && onClose()}
+      onMouseDown={e => {
+        if (e.target !== e.currentTarget) return;
+        e.preventDefault(); // The click would take focus from where closing returns it.
+        onClose();
+      }}
       className={`rounded-2xl border border-gray-700 bg-gray-900 text-gray-100 p-0 shadow-2xl backdrop:bg-black/60 ${width} w-full mx-auto`}
     >
       {children}

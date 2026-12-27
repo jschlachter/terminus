@@ -1,10 +1,16 @@
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate, useOutletContext } from 'react-router';
 import { Icon } from '../components/Icon';
 import { IssueForm } from '../components/IssueForm';
+import type { LayoutContext } from '../components/Layout';
 import { BackLink } from '../components/page';
+import type { IssueDraft } from '../components/QuickAdd';
 
 export function NewIssuePage() {
   const navigate = useNavigate();
+  const { clearDraft } = useOutletContext<LayoutContext>();
+  // Set by "More details" in the quick add dialog.
+  const { key, state } = useLocation();
+  const draft = (state as { draft?: IssueDraft } | null)?.draft;
   return (
     <>
       <div className="flex mb-8"><BackLink to="/issues">Back to issues</BackLink></div>
@@ -18,7 +24,16 @@ export function NewIssuePage() {
         <h1 className="text-4xl font-bold tracking-tight text-white">Submit an Issue</h1>
         <p className="mt-2 text-sm text-gray-500">Describe the problem, request, or feedback below.</p>
       </div>
-      <IssueForm onSaved={issue => navigate(`/issues/${issue.id}`)} onCancel={() => navigate('/issues')} />
+      <IssueForm
+        key={key} // "More details" can be used on this page too.
+        initial={draft}
+        onSaved={issue => {
+          if (draft) clearDraft();
+          // Going back would otherwise fill in the saved draft again.
+          navigate(`/issues/${issue.id}`, { replace: Boolean(draft) });
+        }}
+        onCancel={() => navigate('/issues')}
+      />
     </>
   );
 }

@@ -1,21 +1,23 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { isConflict, type Issue, type IssueInput, useSaveIssue } from '../api';
 import { today } from '../dates';
 import { issueCategories } from '../styles';
 import { accents, BodyField, Divider, Field, fieldErrors, FormCard, InputField, optional, SelectField, TextAreaField } from './fields';
 import { ErrorAlert } from './page';
+import type { IssueDraft } from './QuickAdd';
 import { TagInput } from './TagInput';
 
 const statuses = { open: 'Open', 'in-progress': 'In Progress', resolved: 'Resolved', closed: 'Closed' };
-const priorities = { '': '— None —', low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' };
+export const priorities = { '': '— None —', low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' };
 const categories = {
   '': '— None —',
   ...Object.fromEntries(Object.entries(issueCategories).map(([value, { label }]) => [value, label])),
 };
 
-/** Creates an issue, or edits the one given. */
-export function IssueForm({ issue: latest, onSaved, onCancel }: {
+/** Creates an issue, starting from any initial values, or edits the one given. */
+export function IssueForm({ issue: latest, initial, onSaved, onCancel }: {
   issue?: Issue;
+  initial?: IssueDraft;
   onSaved: (issue: Issue) => void;
   onCancel: () => void;
 }) {
@@ -24,6 +26,8 @@ export function IssueForm({ issue: latest, onSaved, onCancel }: {
   const [issue] = useState(latest);
   const save = useSaveIssue(issue?.id);
   const [tags, setTags] = useState(issue?.tags ?? []);
+  const tagsId = useId();
+  const values = issue ?? initial;
   const errors = fieldErrors(save.error);
   const accent = issue ? 'amber' : 'rose';
   const { ring } = accents[accent];
@@ -72,23 +76,23 @@ export function IssueForm({ issue: latest, onSaved, onCancel }: {
           }
         />
       )}
-      <InputField name="title" label="Title" required ring={ring} error={errors.title} defaultValue={issue?.title} placeholder="e.g. Login page throws 500 on invalid credentials" />
+      <InputField name="title" label="Title" required ring={ring} error={errors.title} defaultValue={values?.title} placeholder="e.g. Login page throws 500 on invalid credentials" />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <InputField name="date" label="Date submitted" type="date" required ring={ring} error={errors.date} defaultValue={issue?.date ?? today()} />
         <SelectField name="status" label="Status" required ring={ring} error={errors.status} defaultValue={issue?.status} options={statuses} />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <SelectField name="priority" label="Priority" ring={ring} error={errors.priority} defaultValue={issue?.priority} options={priorities} />
+        <SelectField name="priority" label="Priority" ring={ring} error={errors.priority} defaultValue={values?.priority} options={priorities} />
         <SelectField name="category" label="Category" ring={ring} error={errors.category} defaultValue={issue?.category} options={categories} />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <InputField name="reporter" label="Reporter" ring={ring} error={errors.reporter} defaultValue={issue?.reporter} placeholder="Name or email" />
-        <InputField name="assignee" label="Assignee" ring={ring} error={errors.assignee} defaultValue={issue?.assignee} placeholder="Name or email" />
+        <InputField name="assignee" label="Assignee" ring={ring} error={errors.assignee} defaultValue={values?.assignee} placeholder="Name or email" />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <InputField name="dueDate" label="Due date" type="date" ring={ring} error={errors.dueDate} defaultValue={issue?.dueDate} />
-        <Field name="tags" label="Tags" hint="comma or Enter to add" error={errors.tags}>
-          <TagInput id="tags" tags={tags} onChange={setTags} accent={accent} />
+        <InputField name="dueDate" label="Due date" type="date" ring={ring} error={errors.dueDate} defaultValue={values?.dueDate} />
+        <Field id={tagsId} label="Tags" hint="comma or Enter to add" error={errors.tags}>
+          <TagInput id={tagsId} tags={tags} onChange={setTags} accent={accent} />
         </Field>
       </div>
       <TextAreaField name="description" label="Short description" hint="shown at the top of the issue" ring={ring} error={errors.description} rows={3} defaultValue={issue?.description} placeholder="Brief one-or-two sentence summary of the issue…" />
