@@ -7,7 +7,7 @@ import { ErrorAlert } from './page';
 import type { IssueDraft } from './QuickAdd';
 import { TagInput } from './TagInput';
 
-const statuses = { open: 'Open', 'in-progress': 'In Progress', resolved: 'Resolved', closed: 'Closed' };
+export const statuses = { open: 'Open', 'in-progress': 'In Progress', resolved: 'Resolved', closed: 'Closed' };
 export const priorities = { '': '— None —', low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' };
 const categories = {
   '': '— None —',

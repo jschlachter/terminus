@@ -24,7 +24,7 @@ type IssueInput struct {
 	Assignee       string   `json:"assignee,omitempty" yaml:"assignee" doc:"Person or team working on the issue." example:"Dev Team"`
 	DueDate        string   `json:"dueDate,omitempty" yaml:"dueDate" format:"date" doc:"Day the issue is due, as YYYY-MM-DD." example:"2026-07-22"`
 	Tags           []string `json:"tags,omitempty" yaml:"tags" doc:"Free-form labels." example:"[\"auth\",\"backend\"]"`
-	Description    string   `json:"description,omitempty" yaml:"description" doc:"Short summary shown in the issue list." example:"Wrong credentials cause a server error instead of a message."`
+	Description    string   `json:"description,omitempty" yaml:"description" doc:"Short summary shown at the top of the issue." example:"Wrong credentials cause a server error instead of a message."`
 	Body           string   `json:"body,omitempty" yaml:"-" doc:"Issue details in Markdown." example:"## Steps to Reproduce\n\n1. Open the login page"`
 	ResolvedDate   string   `json:"resolvedDate,omitempty" yaml:"resolvedDate" format:"date" doc:"Day the issue was resolved, as YYYY-MM-DD." example:"2026-07-20"`
 	ResolvedBy     string   `json:"resolvedBy,omitempty" yaml:"resolvedBy" doc:"Who resolved the issue." example:"Jordan Ellis"`

@@ -1,4 +1,4 @@
-import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { components } from './api-types';
 
 type Schemas = components['schemas'];
@@ -7,6 +7,7 @@ export type EventInput = Schemas['EventInput'];
 export type Issue = Schemas['Issue'];
 export type IssueInput = Schemas['IssueInput'];
 export type IssueUpdate = Schemas['IssueUpdate'];
+export type IssuePatch = Schemas['IssuePatch'];
 
 export class ApiError extends Error {
   status: number;
@@ -63,6 +64,13 @@ export const issueQuery = (id: string) =>
     queryFn: () => request<Issue>('GET', `/api/issues/${encodeURIComponent(id)}`),
   });
 
+/** Shows a saved item everywhere right away, then refreshes the affected queries. */
+function storeSaved<Item extends { id: number }>(queryClient: QueryClient, kind: 'events' | 'issues', item: Item) {
+  queryClient.setQueryData([kind, String(item.id)], item);
+  queryClient.setQueryData<Item[]>([kind], items => items?.map(other => (other.id === item.id ? item : other)));
+  void queryClient.invalidateQueries({ queryKey: [kind] });
+}
+
 /** Creates an item, or updates it when id is given, and refreshes the affected queries. */
 function useSave<Input, Item extends { id: number }>(kind: 'events' | 'issues', id?: number) {
   const queryClient = useQueryClient();
@@ -71,10 +79,7 @@ function useSave<Input, Item extends { id: number }>(kind: 'events' | 'issues', 
       id === undefined
         ? request<Item>('POST', `/api/${kind}`, input)
         : request<Item>('PUT', `/api/${kind}/${id}`, input),
-    onSuccess: item => {
-      queryClient.setQueryData([kind, String(item.id)], item);
-      void queryClient.invalidateQueries({ queryKey: [kind] });
-    },
+    onSuccess: item => storeSaved(queryClient, kind, item),
     // Returned, so the save stays pending until the latest version is loaded.
     onError: error => (isConflict(error) ? queryClient.invalidateQueries({ queryKey: [kind] }) : undefined),
   });
@@ -82,6 +87,19 @@ function useSave<Input, Item extends { id: number }>(kind: 'events' | 'issues', 
 
 export const useSaveEvent = (id?: number) => useSave<EventInput, Event>('events', id);
 export const useSaveIssue = (id?: number) => useSave<IssueInput | IssueUpdate, Issue>('issues', id);
+
+/** Changes only the given fields of an issue. */
+export function usePatchIssue(id: number, onSaved?: (issue: Issue) => void) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: IssuePatch) => request<Issue>('PATCH', `/api/issues/${id}`, patch),
+    // Not left to mutate's own onSuccess, which is skipped if the change removes the component.
+    onSuccess: issue => {
+      storeSaved(queryClient, 'issues', issue);
+      onSaved?.(issue);
+    },
+  });
+}
 
 export function useDelete(kind: 'events' | 'issues', id: number) {
   const queryClient = useQueryClient();

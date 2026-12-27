@@ -1,6 +1,6 @@
 # Plan: change issues in place
 
-- **Status:** In progress (tasks 1 to 3 done; 4 to 6 follow in a separate pull request)
+- **Status:** Done
 - **Decision:** [ADR 0003](0003-partial-issue-updates.md)
 
 ## Goal
@@ -29,18 +29,18 @@ People can change an issue's status from the list, and its status, priority and 
 - **Verify:** a test refreshes the issue while the form is open and confirms the original `updatedAt` is sent. In two browser windows, make conflicting edits and confirm that the second is refused with its text intact.
 
 ### 4. Status menu
-- [ ] **Change:** add a `StatusMenu` component: the status badge becomes a button that opens a menu of the four statuses. Support arrow keys, Enter and Escape, and return focus to the button on closing. Don't use a plain `<select>`, because arrow keys can change it, and so save, without it being opened.
-- Choosing Resolved opens `ResolveDialog`. Other choices save with `PATCH`. Disable the button while saving, and show an error beside it if the save fails.
+- [x] **Change:** add a `StatusMenu` component: the status badge becomes a button that opens a menu of the four statuses. Support arrow keys, Enter and Escape, and return focus to the button on closing. Don't use a plain `<select>`, because arrow keys can change it, and so save, without it being opened.
+- Choosing Resolved opens `ResolveDialog`, which starts from any resolution kept from before a reopen. Other choices save with `PATCH`. Disable the button while saving, and show an error beside it if the save fails.
 - On the issue page, use it in place of the status badge. Hide the control while the full form is open, and show the resolution panel only for resolved and closed issues.
 - **Verify:** tests cover choosing a status by keyboard, Resolved opening the dialog instead of saving, a failed save keeping the old status, and a reopened issue hiding its resolution.
 
 ### 5. Status in the list
-- [ ] **Change:** a row is currently one link, which can't contain a button. Make only the title a link, stretch its click area over the row, and place the status button above it.
-- When a change removes an issue from the current view, show a message with a link to it, announce it to screen readers, and move focus to the next row. Reuse the message that quick add shows after saving, if it exists by then.
+- [x] **Change:** a row is currently one link, which can't contain a button. Make only the title a link, stretch its click area over the row, and place the status button above it.
+- When a change removes an issue from the current view, show a message with a link to it, announce it to screen readers, and move focus to the next row. If no row is left, focus the search box. Keep `ResolveDialog` in the page and not the row, so a refresh that removes the row doesn't lose what was typed. Reuse the message that quick add shows after saving, if it exists by then.
 - **Verify:** a test closes an issue in the default view and sees the row leave and the message appear. In a browser, check that the row still opens on click and that the menu isn't cut off on the last row or at 390 pixels wide.
 
 ### 6. Priority and assignee on the issue page
-- [ ] **Change:** reuse the menu for priority, including "None". Show assignee as a button that becomes a text field suggesting existing assignees. Enter saves, Escape cancels, and an empty value unassigns. Show "Unassigned" and "No priority" when they aren't set, so there is something to click.
+- [x] **Change:** reuse the menu for priority, including "None". Show assignee as a button that becomes a text field suggesting existing assignees. Enter saves, Escape cancels, and an empty value unassigns. Clicking away closes the field unless something was typed. Show "Unassigned" and "No priority" when they aren't set, so there is something to click.
 - **Verify:** tests cover setting and clearing the assignee, and cancelling.
 
 ### 7. Final check

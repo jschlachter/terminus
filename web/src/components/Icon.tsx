@@ -4,6 +4,7 @@ const paths = {
   calendar: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
   check: 'M5 13l4 4L19 7',
   checkCircle: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
+  chevronDown: 'M19 9l-7 7-7-7',
   chevronLeft: 'M15 19l-7-7 7-7',
   chevronRight: 'M9 5l7 7-7 7',
   clock: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',

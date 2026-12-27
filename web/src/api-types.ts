@@ -299,7 +299,7 @@ export interface components {
              */
             date: string;
             /**
-             * @description Short summary shown in the issue list.
+             * @description Short summary shown at the top of the issue.
              * @example Wrong credentials cause a server error instead of a message.
              */
             description?: string;
@@ -395,7 +395,7 @@ export interface components {
              */
             date: string;
             /**
-             * @description Short summary shown in the issue list.
+             * @description Short summary shown at the top of the issue.
              * @example Wrong credentials cause a server error instead of a message.
              */
             description?: string;
@@ -498,7 +498,7 @@ export interface components {
              */
             date: string;
             /**
-             * @description Short summary shown in the issue list.
+             * @description Short summary shown at the top of the issue.
              * @example Wrong credentials cause a server error instead of a message.
              */
             description?: string;

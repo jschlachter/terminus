@@ -1,12 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router';
 import { type Issue, issuesQuery } from '../api';
 import { Icon } from '../components/Icon';
+import { useMessage } from '../components/Message';
 import { LoadStatus } from '../components/page';
+import { StatusMenu } from '../components/QuickEdit';
+import { ResolveDialog } from '../components/ResolveDialog';
 import { formatDate, today } from '../dates';
 import { assigneesOf, filterIssues, type IssueFilters, isOverdue, sortByAttention, sortNewest } from '../issues';
-import { issueCategories, issuePriorities, issueStatuses } from '../styles';
+import { issueCategories, issuePriorities } from '../styles';
 
 const statusOptions = {
   '': 'Active',
@@ -25,6 +29,9 @@ export function IssueListPage() {
   const { data: issues, error, isPaused } = useQuery({ ...issuesQuery, notifyOnChangeProps: 'all' });
   const [params, setParams] = useSearchParams();
   const searchBox = useRef<HTMLInputElement>(null);
+  const messages = useMessage();
+  // The dialog is here and not in the row, which a refresh can remove while someone is typing.
+  const [resolving, setResolving] = useState<Issue>();
 
   const status = params.get('status') ?? '';
   const search = params.get('q') ?? '';
@@ -57,6 +64,25 @@ export function IssueListPage() {
   useEffect(() => {
     if (navigationType !== 'REPLACE') searchBox.current!.value = search;
   }, [search, navigationType]);
+
+  /** Closes the resolve dialog. If the change removes the issue from this view, says where it went and moves focus on. */
+  const onSaved = (issue: Issue) => {
+    // Found first, because closing the dialog also shows the saved change, which can remove the row.
+    const row = document.getElementById(rowId(issue));
+    const neighbor = row?.nextElementSibling ?? row?.previousElementSibling;
+    const resolved = resolving?.id === issue.id;
+    const focused = resolved || row?.contains(document.activeElement);
+    if (resolved) flushSync(() => setResolving(undefined));
+
+    if (filterIssues([issue], filters).length > 0) return;
+    if (focused) (neighbor?.querySelector('button') ?? searchBox.current!).focus();
+    messages.show(
+      <>
+        Moved to {statusOptions[issue.status]}:{' '}
+        <Link to={`/issues/${issue.id}`} state={{ listSearch: params.size ? `?${params}` : '' }} className="font-semibold underline">{issue.title}</Link>
+      </>,
+    );
+  };
 
   const now = today();
   const matching = filterIssues(issues ?? [], filters);
@@ -139,8 +165,16 @@ export function IssueListPage() {
         )
       ) : (
         <ul className="space-y-2">
-          {shown.map(issue => <IssueRow key={issue.id} issue={issue} overdue={isOverdue(issue, now)} />)}
+          {shown.map(issue => <IssueRow key={issue.id} issue={issue} overdue={isOverdue(issue, now)} onResolve={() => setResolving(issue)} onSaved={onSaved} />)}
         </ul>
+      )}
+
+      {resolving && (
+        <ResolveDialog
+          issue={issues?.find(issue => issue.id === resolving.id) ?? resolving}
+          onResolved={onSaved}
+          onClose={() => setResolving(undefined)}
+        />
       )}
     </>
   );
@@ -172,34 +206,41 @@ function Empty({ message, children }: { message: string; children: ReactNode }) 
   );
 }
 
-function IssueRow({ issue, overdue }: { issue: Issue; overdue: boolean }) {
+const rowId = (issue: Issue) => `issue-${issue.id}`;
+
+function IssueRow({ issue, overdue, onResolve, onSaved }: {
+  issue: Issue;
+  overdue: boolean;
+  onResolve: () => void;
+  onSaved: (issue: Issue) => void;
+}) {
   const { search } = useLocation();
-  const status = issueStatuses[issue.status];
   const due = issue.dueDate && formatDate(issue.dueDate, { month: 'short', day: 'numeric', year: 'numeric' });
   return (
-    <li>
-      <Link
-        to={`/issues/${issue.id}`}
-        state={{ listSearch: search }}
-        className="block rounded-xl border border-gray-800 bg-gray-900/50 hover:border-gray-700 hover:bg-gray-900 transition-colors px-4 py-2.5 group"
-      >
-        <div className="flex items-start gap-2 mb-1">
-          <span className={`shrink-0 inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border font-semibold capitalize ${status.badge}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${status.dot}`} />
-            {issue.status}
-          </span>
-          <span className="min-w-0 wrap-anywhere text-sm font-semibold text-gray-100 group-hover:text-white transition-colors leading-snug pt-0.5">{issue.title}</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400">
-          <span>#{issue.id}</span>
-          {issue.priority && (
-            <span className={`px-2 rounded-full border font-semibold capitalize ${issuePriorities[issue.priority]}`}>{issue.priority}</span>
-          )}
-          {issue.category && <span>{issueCategories[issue.category].label}</span>}
-          <span className="min-w-0 wrap-anywhere">{issue.assignee ?? 'Unassigned'}</span>
-          {due && (overdue ? <span className="font-semibold text-red-300">Overdue, {due}</span> : <span>Due {due}</span>)}
-        </div>
-      </Link>
+    <li
+      id={rowId(issue)}
+      className="relative rounded-xl border border-gray-800 bg-gray-900/50 hover:border-gray-700 hover:bg-gray-900 transition-colors px-4 py-2.5 group"
+    >
+      <div className="flex flex-wrap items-start gap-2 mb-1">
+        <StatusMenu issue={issue} label={`Status of ${issue.title}`} onResolve={onResolve} onSaved={onSaved} className="gap-1 px-2 py-0.5" />
+        {/* The link covers the whole row. The status menu is above it. */}
+        <Link
+          to={`/issues/${issue.id}`}
+          state={{ listSearch: search }}
+          className="flex-1 min-w-0 wrap-anywhere text-sm font-semibold text-gray-100 group-hover:text-white transition-colors leading-snug pt-0.5 outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 after:outline-rose-500"
+        >
+          {issue.title}
+        </Link>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400">
+        <span>#{issue.id}</span>
+        {issue.priority && (
+          <span className={`px-2 rounded-full border font-semibold capitalize ${issuePriorities[issue.priority]}`}>{issue.priority}</span>
+        )}
+        {issue.category && <span>{issueCategories[issue.category].label}</span>}
+        <span className="min-w-0 wrap-anywhere">{issue.assignee ?? 'Unassigned'}</span>
+        {due && (overdue ? <span className="font-semibold text-red-300">Overdue, {due}</span> : <span>Due {due}</span>)}
+      </div>
     </li>
   );
 }
