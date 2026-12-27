@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { type ComponentProps, type ReactNode, useId } from 'react';
 import { ApiError } from '../api';
 import { Icon, Spinner } from './Icon';
 import { ErrorAlert } from './page';
@@ -46,9 +46,10 @@ export interface FieldProps {
   error?: string;
 }
 
-export function Field({ name, label, hint, required, error, aside, children }: FieldProps & { aside?: ReactNode; children: ReactNode }) {
+/** Labels the control whose ID is given. IDs come from useId, as a dialog can repeat the names in the form behind it. */
+export function Field({ id, label, hint, required, error, aside, children }: Omit<FieldProps, 'name'> & { id: string; aside?: ReactNode; children: ReactNode }) {
   const labelElement = (
-    <label htmlFor={name} className="block text-sm font-medium text-gray-300">
+    <label htmlFor={id} className="block text-sm font-medium text-gray-300">
       {label}
       {required && <> <span className="text-red-400">*</span></>}
       {hint && <> <span className="ml-1.5 text-gray-600 font-normal text-xs">{hint}</span></>}
@@ -61,35 +62,38 @@ export function Field({ name, label, hint, required, error, aside, children }: F
         {aside}
       </div>
       {children}
-      {error && <p id={`${name}-error`} className="mt-1.5 text-sm text-red-400">{error}</p>}
+      {error && <p id={`${id}-error`} className="mt-1.5 text-sm text-red-400">{error}</p>}
     </div>
   );
 }
 
 type Shared = FieldProps & { ring: string };
 
-const controlProps = ({ name, required, error }: FieldProps) => ({
-  id: name,
+const controlProps = (id: string, { name, required, error }: FieldProps) => ({
+  id,
   name,
   required,
   'aria-invalid': error ? true : undefined,
-  'aria-describedby': error ? `${name}-error` : undefined,
+  'aria-describedby': error ? `${id}-error` : undefined,
 });
 
 export function InputField({ ring, label, hint, error, ...input }: Shared & Omit<ComponentProps<'input'>, 'name'>) {
+  const id = useId();
   const field = { name: input.name, label, hint, required: input.required, error };
   const dark = input.type === 'date' || input.type === 'time' ? ' scheme-dark' : '';
   return (
-    <Field {...field}>
-      <input type="text" {...input} {...controlProps(field)} className={controlClass(ring) + dark} />
+    <Field {...field} id={id}>
+      <input type="text" {...input} {...controlProps(id, field)} className={controlClass(ring) + dark} />
     </Field>
   );
 }
 
-export function SelectField({ ring, options, defaultValue, ...field }: Shared & { options: Record<string, string>; defaultValue?: string }) {
+export function SelectField({ ring, options, label, hint, error, ...select }: Shared & { options: Record<string, string> } & Omit<ComponentProps<'select'>, 'name'>) {
+  const id = useId();
+  const field = { name: select.name, label, hint, required: select.required, error };
   return (
-    <Field {...field}>
-      <select {...controlProps(field)} defaultValue={defaultValue} className={controlClass(ring)}>
+    <Field {...field} id={id}>
+      <select {...select} {...controlProps(id, field)} className={controlClass(ring)}>
         {Object.entries(options).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select>
     </Field>
@@ -103,10 +107,11 @@ export function TextAreaField({ ring, className = '', rows, placeholder, default
   defaultValue?: string;
   aside?: ReactNode;
 }) {
+  const id = useId();
   return (
-    <Field {...field} aside={aside}>
+    <Field {...field} id={id} aside={aside}>
       <textarea
-        {...controlProps(field)}
+        {...controlProps(id, field)}
         rows={rows}
         placeholder={placeholder}
         defaultValue={defaultValue}
