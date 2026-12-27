@@ -81,13 +81,14 @@ export function Menu<T extends string>({ label, value, options, pending, onChoos
         <Icon name="chevronDown" className="w-3 h-3" />
       </button>
       {open && (
+        // Above the message at the bottom of the window (z-40) and below the header (z-50).
         <div
           ref={menu}
           id={menuId}
           role="menu"
           aria-label={label}
           onKeyDown={onMenuKeyDown}
-          className={`absolute z-20 left-0 ${above ? 'bottom-full mb-1' : 'top-full mt-1'} w-40 py-1 rounded-lg border border-gray-700 bg-gray-900 shadow-xl shadow-black/30`}
+          className={`absolute z-45 left-0 ${above ? 'bottom-full mb-1' : 'top-full mt-1'} w-40 py-1 rounded-lg border border-gray-700 bg-gray-900 shadow-xl shadow-black/30`}
         >
           {(Object.entries(options) as [T, string][]).map(([option, text]) => (
             <button

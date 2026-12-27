@@ -97,6 +97,16 @@ test('reopening an issue hides its resolution', async () => {
   await waitFor(() => expect(screen.queryByRole('heading', { name: 'Resolution' })).toBeNull());
 });
 
+test('resolving a reopened issue again keeps its earlier resolution', async () => {
+  const resolution = { resolvedDate: '2026-07-10', resolvedBy: 'Jordan', resolutionType: 'workaround' } as const;
+  const { user, api } = setup('/issues/1', issue(1, 'Login fails', { assignee: 'Dev Team', ...resolution }));
+  await user.click(await screen.findByRole('button', { name: 'Status: Open' }));
+  await user.click(screen.getByRole('menuitemradio', { name: 'Resolved' }));
+  await user.click(screen.getByRole('button', { name: 'Mark as Resolved' }));
+  await screen.findByRole('button', { name: 'Status: Resolved' });
+  expect(api.issues[0]).toMatchObject(resolution);
+});
+
 test('closing an issue in the default list removes its row, links to it and moves focus on', async () => {
   const { user } = setup('/issues', issue(1, 'Login fails'), issue(2, 'Printer jam'));
   await user.click(await screen.findByRole('button', { name: 'Status of Login fails: Open' }));

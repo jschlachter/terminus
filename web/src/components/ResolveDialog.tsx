@@ -59,11 +59,12 @@ export function ResolveDialog({ issue, onResolved, onClose }: {
             onSubmit(new FormData(e.currentTarget));
           }}
         >
+          {/* A reopened issue keeps its resolution, so start from that. */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <InputField name="resolvedDate" label="Date resolved" type="date" required ring={ring} error={errors.resolvedDate} defaultValue={today()} />
-            <InputField name="resolvedBy" label="Resolved by" ring={ring} error={errors.resolvedBy} defaultValue={issue.assignee} placeholder="Name or team…" />
+            <InputField name="resolvedDate" label="Date resolved" type="date" required ring={ring} error={errors.resolvedDate} defaultValue={issue.resolvedDate ?? today()} />
+            <InputField name="resolvedBy" label="Resolved by" ring={ring} error={errors.resolvedBy} defaultValue={issue.resolvedBy ?? issue.assignee} placeholder="Name or team…" />
           </div>
-          <SelectField name="resolutionType" label="Resolution type" ring={ring} error={errors.resolutionType} options={typeOptions} />
+          <SelectField name="resolutionType" label="Resolution type" ring={ring} error={errors.resolutionType} defaultValue={issue.resolutionType} options={typeOptions} />
           <TextAreaField name="resolution" label="Resolution" hint="what was done — markdown supported" ring={ring} rows={4} placeholder="Describe how the issue was resolved…" className="font-mono text-sm" />
           <TextAreaField name="notes" label="Notes" hint="optional" ring={ring} rows={3} placeholder="Any follow-up actions, references, or context…" className="text-sm" />
           {save.error && (

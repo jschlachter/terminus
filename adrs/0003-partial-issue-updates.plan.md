@@ -30,7 +30,7 @@ People can change an issue's status from the list, and its status, priority and 
 
 ### 4. Status menu
 - [x] **Change:** add a `StatusMenu` component: the status badge becomes a button that opens a menu of the four statuses. Support arrow keys, Enter and Escape, and return focus to the button on closing. Don't use a plain `<select>`, because arrow keys can change it, and so save, without it being opened.
-- Choosing Resolved opens `ResolveDialog`. Other choices save with `PATCH`. Disable the button while saving, and show an error beside it if the save fails.
+- Choosing Resolved opens `ResolveDialog`, which starts from any resolution kept from before a reopen. Other choices save with `PATCH`. Disable the button while saving, and show an error beside it if the save fails.
 - On the issue page, use it in place of the status badge. Hide the control while the full form is open, and show the resolution panel only for resolved and closed issues.
 - **Verify:** tests cover choosing a status by keyboard, Resolved opening the dialog instead of saving, a failed save keeping the old status, and a reopened issue hiding its resolution.
 
