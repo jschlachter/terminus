@@ -16,7 +16,7 @@ RETURNING *;
 UPDATE events
 SET title = $1, starts_at = $2, ends_at = $3, location = $4, category = $5,
     description = $6, body = $7, updated_at = now()
-WHERE id = $8
+WHERE id = $8 AND updated_at = $9
 RETURNING *;
 
 -- name: DeleteEvent :execrows

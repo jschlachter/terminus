@@ -53,6 +53,10 @@ func eventJSON(title, date, start, end string) string {
 	return fmt.Sprintf(`{"title":%q,"date":%q,"startTime":%q,"endTime":%q}`, title, date, start, end)
 }
 
+func eventUpdateJSON(title, date, start, end string, updatedAt time.Time) string {
+	return fmt.Sprintf(`{"title":%q,"date":%q,"startTime":%q,"endTime":%q,"updatedAt":%q}`, title, date, start, end, updatedAt.Format(time.RFC3339Nano))
+}
+
 func TestEventCRUD(t *testing.T) {
 	h := New(dbtest.New(t), testDist)
 
@@ -71,7 +75,7 @@ func TestEventCRUD(t *testing.T) {
 		t.Fatalf("got %+v, want %+v", got, created)
 	}
 
-	call[Event](t, h, "PUT", path, eventJSON("Moved", "2026-07-17", "12:00", "12:30"), 200)
+	call[Event](t, h, "PUT", path, eventUpdateJSON("Moved", "2026-07-17", "12:00", "12:30", created.UpdatedAt), 200)
 	want = EventInput{Title: "Moved", Date: "2026-07-17", StartTime: "12:00", EndTime: "12:30"}
 	if got := call[Event](t, h, "GET", path, "", 200); got.EventInput != want {
 		t.Fatalf("updated %+v, want %+v", got.EventInput, want)
@@ -81,7 +85,20 @@ func TestEventCRUD(t *testing.T) {
 	for _, method := range []string{"GET", "DELETE"} {
 		call[huma.ErrorModel](t, h, method, path, "", 404)
 	}
-	call[huma.ErrorModel](t, h, "PUT", path, eventJSON("Gone", "2026-07-17", "12:00", "12:30"), 404)
+	call[huma.ErrorModel](t, h, "PUT", path, eventUpdateJSON("Gone", "2026-07-17", "12:00", "12:30", created.UpdatedAt), 404)
+}
+
+func TestStaleEventUpdateIsRefused(t *testing.T) {
+	h := New(dbtest.New(t), testDist)
+	created := call[Event](t, h, "POST", "/api/events", eventJSON("Original", "2026-07-16", "10:00", "11:00"), 201)
+	path := fmt.Sprintf("/api/events/%d", created.ID)
+
+	first := call[Event](t, h, "PUT", path, eventUpdateJSON("First", "2026-07-16", "10:00", "11:00", created.UpdatedAt), 200)
+	call[huma.ErrorModel](t, h, "PUT", path, eventUpdateJSON("Stale", "2026-07-16", "10:00", "11:00", created.UpdatedAt), 409)
+	call[huma.ErrorModel](t, h, "PUT", path, eventJSON("Unchecked", "2026-07-16", "10:00", "11:00"), 422)
+	if got := call[Event](t, h, "GET", path, "", 200); got != first {
+		t.Fatalf("a refused update changed the event: %+v, want %+v", got, first)
+	}
 }
 
 func TestIssueCRUD(t *testing.T) {
@@ -282,7 +299,7 @@ func TestOperationsAreDocumented(t *testing.T) {
 			}
 		}
 	}
-	for _, name := range []string{"Event", "EventInput", "Issue", "IssueInput", "IssueUpdate", "IssuePatch"} {
+	for _, name := range []string{"Event", "EventInput", "EventUpdate", "Issue", "IssueInput", "IssueUpdate", "IssuePatch"} {
 		schema := doc.Components.Schemas.Map()[name]
 		if schema == nil {
 			t.Fatalf("no schema %s", name)

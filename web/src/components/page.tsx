@@ -72,6 +72,21 @@ export function ErrorAlert({ message }: { message: ReactNode }) {
   );
 }
 
+/** Shown in a form when the item changed after editing began. */
+export function ConflictAlert({ kind, href }: { kind: 'event' | 'issue'; href: string }) {
+  return (
+    <ErrorAlert
+      message={
+        <>
+          Not saved: this {kind} has changed since you started editing. Your text is still here. Open the{' '}
+          <a href={href} target="_blank" className="underline hover:text-red-200">latest version</a>{' '}
+          in a new tab and make your changes there.
+        </>
+      }
+    />
+  );
+}
+
 /** Shown in place of content that is loading or failed to load. */
 export function LoadStatus({ error }: { error: Error | null }) {
   return error ? <ErrorAlert message={error.message} /> : <p className="text-sm text-gray-500">Loading…</p>;
