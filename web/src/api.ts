@@ -54,6 +54,7 @@ export const eventQuery = (id: string) =>
 export const issuesQuery = queryOptions({
   queryKey: ['issues'],
   queryFn: () => request<Issue[]>('GET', '/api/issues'),
+  refetchInterval: 60_000, // Pauses while the page is hidden.
 });
 
 export const issueQuery = (id: string) =>
