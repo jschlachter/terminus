@@ -94,7 +94,10 @@ func TestIssueCRUD(t *testing.T) {
 	}
 
 	path := fmt.Sprintf("/api/issues/%d", created.ID)
-	call[Issue](t, h, "PUT", path, `{"title":"Fixed","date":"2026-07-18","status":"resolved","resolvedDate":"2026-07-20","resolvedBy":"Sam","resolutionType":"fixed"}`, 200)
+	update := func(fields string, updatedAt time.Time) string {
+		return fmt.Sprintf(`{%s,"updatedAt":%q}`, fields, updatedAt.Format(time.RFC3339Nano))
+	}
+	call[Issue](t, h, "PUT", path, update(`"title":"Fixed","date":"2026-07-18","status":"resolved","resolvedDate":"2026-07-20","resolvedBy":"Sam","resolutionType":"fixed"`, created.UpdatedAt), 200)
 	want = IssueInput{Title: "Fixed", Date: "2026-07-18", Status: "resolved", ResolvedDate: "2026-07-20", ResolvedBy: "Sam", ResolutionType: "fixed"}
 	if got := call[Issue](t, h, "GET", path, "", 200); !reflect.DeepEqual(got.IssueInput, want) {
 		t.Fatalf("updated %+v, want %+v", got.IssueInput, want)
@@ -114,7 +117,65 @@ func TestIssueCRUD(t *testing.T) {
 	for _, method := range []string{"GET", "DELETE"} {
 		call[huma.ErrorModel](t, h, method, path, "", 404)
 	}
-	call[huma.ErrorModel](t, h, "PUT", path, `{"title":"Gone","date":"2026-07-18","status":"open"}`, 404)
+	call[huma.ErrorModel](t, h, "PUT", path, update(`"title":"Gone","date":"2026-07-18","status":"open"`, created.UpdatedAt), 404)
+}
+
+func TestPatchIssue(t *testing.T) {
+	h := New(dbtest.New(t), testDist)
+	created := call[Issue](t, h, "POST", "/api/issues", `{"title":"Broken","date":"2026-07-18","status":"resolved","priority":"high","category":"app-problem","reporter":"Sam","assignee":"Dev","dueDate":"2026-07-22","tags":["auth"],"description":"Short","body":"Long","resolvedDate":"2026-07-20","resolvedBy":"Sam","resolutionType":"fixed"}`, 201)
+	path := fmt.Sprintf("/api/issues/%d", created.ID)
+
+	want := created.IssueInput
+	patch := func(body string) {
+		t.Helper()
+		call[Issue](t, h, "PATCH", path, body, 200)
+		if got := call[Issue](t, h, "GET", path, "", 200); !reflect.DeepEqual(got.IssueInput, want) {
+			t.Fatalf("after %s: %+v, want %+v", body, got.IssueInput, want)
+		}
+	}
+	want.Status = "open"
+	patch(`{"status":"open"}`)
+	want.Assignee = "Ops"
+	patch(`{"assignee":" Ops "}`)
+	want.Priority = ""
+	patch(`{"priority":""}`)
+	want.Assignee = ""
+	patch(`{"assignee":""}`)
+
+	for _, body := range []string{`{"status":"done"}`, `{"status":""}`, `{"title":"Other"}`} {
+		call[huma.ErrorModel](t, h, "PATCH", path, body, 422)
+	}
+	if got := call[Issue](t, h, "GET", path, "", 200); !reflect.DeepEqual(got.IssueInput, want) {
+		t.Fatalf("a refused patch was stored: %+v, want %+v", got.IssueInput, want)
+	}
+	call[huma.ErrorModel](t, h, "PATCH", fmt.Sprintf("/api/issues/%d", created.ID+1), `{"status":"open"}`, 404)
+}
+
+func TestStaleIssueUpdateIsRefused(t *testing.T) {
+	h := New(dbtest.New(t), testDist)
+	created := call[Issue](t, h, "POST", "/api/issues", `{"title":"Original","date":"2026-07-18","status":"open"}`, 201)
+	path := fmt.Sprintf("/api/issues/%d", created.ID)
+	put := func(title string, updatedAt time.Time, status int) {
+		t.Helper()
+		call[any](t, h, "PUT", path, fmt.Sprintf(`{"title":%q,"date":"2026-07-18","status":"open","updatedAt":%q}`, title, updatedAt.Format(time.RFC3339Nano)), status)
+	}
+	refused := func(updatedAt time.Time) {
+		t.Helper()
+		before := call[Issue](t, h, "GET", path, "", 200)
+		put("Stale", updatedAt, 409)
+		if after := call[Issue](t, h, "GET", path, "", 200); !reflect.DeepEqual(after, before) {
+			t.Fatalf("a refused update changed the issue: %+v, want %+v", after, before)
+		}
+	}
+
+	put("First", created.UpdatedAt, 200)
+	refused(created.UpdatedAt)
+
+	current := call[Issue](t, h, "GET", path, "", 200)
+	call[Issue](t, h, "PATCH", path, `{"status":"in-progress"}`, 200)
+	refused(current.UpdatedAt)
+
+	call[huma.ErrorModel](t, h, "PUT", path, `{"title":"Unchecked","date":"2026-07-18","status":"open"}`, 422)
 }
 
 func TestRejectedInput(t *testing.T) {
@@ -221,7 +282,7 @@ func TestOperationsAreDocumented(t *testing.T) {
 			}
 		}
 	}
-	for _, name := range []string{"Event", "EventInput", "Issue", "IssueInput"} {
+	for _, name := range []string{"Event", "EventInput", "Issue", "IssueInput", "IssueUpdate", "IssuePatch"} {
 		schema := doc.Components.Schemas.Map()[name]
 		if schema == nil {
 			t.Fatalf("no schema %s", name)

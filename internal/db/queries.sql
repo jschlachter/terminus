@@ -39,7 +39,16 @@ UPDATE issues
 SET title = $1, date = $2, status = $3, priority = $4, category = $5, reporter = $6,
     assignee = $7, due_date = $8, tags = $9, description = $10, body = $11,
     resolved_date = $12, resolved_by = $13, resolution_type = $14, updated_at = now()
-WHERE id = $15
+WHERE id = $15 AND updated_at = $16
+RETURNING *;
+
+-- name: PatchIssue :one
+UPDATE issues
+SET status = COALESCE(sqlc.narg('status'), status),
+    priority = COALESCE(sqlc.narg('priority'), priority),
+    assignee = COALESCE(sqlc.narg('assignee'), assignee),
+    updated_at = now()
+WHERE id = sqlc.arg('id')
 RETURNING *;
 
 -- name: DeleteIssue :execrows

@@ -94,7 +94,7 @@ export interface paths {
         get: operations["get-issue"];
         /**
          * Update an issue
-         * @description Replaces every editable field of an issue. Optional fields that are left out are cleared.
+         * @description Replaces every editable field of an issue. Optional fields that are left out are cleared. If the issue has changed since the given updatedAt, the request is refused with 409 and nothing is saved.
          */
         put: operations["update-issue"];
         post?: never;
@@ -105,7 +105,11 @@ export interface paths {
         delete: operations["delete-issue"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change an issue's status, priority or assignee
+         * @description Changes only the given fields. If two people change the same field, the last change wins.
+         */
+        patch: operations["patch-issue"];
         trace?: never;
     };
 }
@@ -448,6 +452,115 @@ export interface components {
              * @example Login page throws 500 on invalid credentials
              */
             title: string;
+        };
+        IssuePatch: {
+            /**
+             * @description Person or team working on the issue. An empty string clears it.
+             * @example Dev Team
+             */
+            assignee?: string;
+            /**
+             * @description How urgent the issue is. An empty string clears it.
+             * @example high
+             * @enum {string}
+             */
+            priority?: "" | "low" | "medium" | "high" | "critical";
+            /**
+             * @description Where the issue is in its lifecycle.
+             * @example in-progress
+             * @enum {string}
+             */
+            status?: "open" | "in-progress" | "resolved" | "closed";
+        };
+        IssueUpdate: {
+            /**
+             * @description Person or team working on the issue.
+             * @example Dev Team
+             */
+            assignee?: string;
+            /**
+             * @description Issue details in Markdown.
+             * @example ## Steps to Reproduce
+             *
+             *     1. Open the login page
+             */
+            body?: string;
+            /**
+             * @description Kind of issue.
+             * @example app-problem
+             * @enum {string}
+             */
+            category?: "it-problem" | "app-problem" | "feature-request" | "doc-request" | "other";
+            /**
+             * Format: date
+             * @description Day the issue was submitted, as YYYY-MM-DD.
+             * @example 2026-07-18
+             */
+            date: string;
+            /**
+             * @description Short summary shown in the issue list.
+             * @example Wrong credentials cause a server error instead of a message.
+             */
+            description?: string;
+            /**
+             * Format: date
+             * @description Day the issue is due, as YYYY-MM-DD.
+             * @example 2026-07-22
+             */
+            dueDate?: string;
+            /**
+             * @description How urgent the issue is.
+             * @example high
+             * @enum {string}
+             */
+            priority?: "low" | "medium" | "high" | "critical";
+            /**
+             * @description Who reported the issue.
+             * @example Sarah Chen
+             */
+            reporter?: string;
+            /**
+             * @description How the issue was resolved.
+             * @example fixed
+             * @enum {string}
+             */
+            resolutionType?: "fixed" | "wont-fix" | "duplicate" | "workaround" | "by-design";
+            /**
+             * @description Who resolved the issue.
+             * @example Jordan Ellis
+             */
+            resolvedBy?: string;
+            /**
+             * Format: date
+             * @description Day the issue was resolved, as YYYY-MM-DD.
+             * @example 2026-07-20
+             */
+            resolvedDate?: string;
+            /**
+             * @description Where the issue is in its lifecycle.
+             * @example open
+             * @enum {string}
+             */
+            status: "open" | "in-progress" | "resolved" | "closed";
+            /**
+             * @description Free-form labels.
+             * @example [
+             *       "auth",
+             *       "backend"
+             *     ]
+             */
+            tags?: string[];
+            /**
+             * @description Issue title.
+             * @example Login page throws 500 on invalid credentials
+             */
+            title: string;
+            /**
+             * Format: date-time
+             * @description The updatedAt value of the version being edited. The update is refused if the issue has changed since.
+             * @example 2026-07-18T14:30:00Z
+             */
+            updatedAt: string;
         };
     };
     responses: never;
@@ -801,7 +914,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["IssueInput"];
+                "application/json": components["schemas"]["IssueUpdate"];
             };
         };
         responses: {
@@ -816,6 +929,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -861,6 +983,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "patch-issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Issue ID. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssuePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issue"];
+                };
             };
             /** @description Not Found */
             404: {
