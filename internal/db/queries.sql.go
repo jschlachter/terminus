@@ -289,6 +289,53 @@ func (q *Queries) ListIssues(ctx context.Context) ([]Issue, error) {
 	return items, nil
 }
 
+const patchIssue = `-- name: PatchIssue :one
+UPDATE issues
+SET status = COALESCE($1, status),
+    priority = COALESCE($2, priority),
+    assignee = COALESCE($3, assignee),
+    updated_at = now()
+WHERE id = $4
+RETURNING id, title, date, status, priority, category, reporter, assignee, due_date, tags, description, body, resolved_date, resolved_by, resolution_type, created_at, updated_at
+`
+
+type PatchIssueParams struct {
+	Status   *string
+	Priority *string
+	Assignee *string
+	ID       int64
+}
+
+func (q *Queries) PatchIssue(ctx context.Context, arg PatchIssueParams) (Issue, error) {
+	row := q.db.QueryRow(ctx, patchIssue,
+		arg.Status,
+		arg.Priority,
+		arg.Assignee,
+		arg.ID,
+	)
+	var i Issue
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Date,
+		&i.Status,
+		&i.Priority,
+		&i.Category,
+		&i.Reporter,
+		&i.Assignee,
+		&i.DueDate,
+		&i.Tags,
+		&i.Description,
+		&i.Body,
+		&i.ResolvedDate,
+		&i.ResolvedBy,
+		&i.ResolutionType,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateEvent = `-- name: UpdateEvent :one
 UPDATE events
 SET title = $1, starts_at = $2, ends_at = $3, location = $4, category = $5,
@@ -340,7 +387,7 @@ UPDATE issues
 SET title = $1, date = $2, status = $3, priority = $4, category = $5, reporter = $6,
     assignee = $7, due_date = $8, tags = $9, description = $10, body = $11,
     resolved_date = $12, resolved_by = $13, resolution_type = $14, updated_at = now()
-WHERE id = $15
+WHERE id = $15 AND updated_at = $16
 RETURNING id, title, date, status, priority, category, reporter, assignee, due_date, tags, description, body, resolved_date, resolved_by, resolution_type, created_at, updated_at
 `
 
@@ -360,6 +407,7 @@ type UpdateIssueParams struct {
 	ResolvedBy     string
 	ResolutionType string
 	ID             int64
+	UpdatedAt      time.Time
 }
 
 func (q *Queries) UpdateIssue(ctx context.Context, arg UpdateIssueParams) (Issue, error) {
@@ -379,6 +427,7 @@ func (q *Queries) UpdateIssue(ctx context.Context, arg UpdateIssueParams) (Issue
 		arg.ResolvedBy,
 		arg.ResolutionType,
 		arg.ID,
+		arg.UpdatedAt,
 	)
 	var i Issue
 	err := row.Scan(

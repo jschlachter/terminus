@@ -6,6 +6,7 @@ export type Event = Schemas['Event'];
 export type EventInput = Schemas['EventInput'];
 export type Issue = Schemas['Issue'];
 export type IssueInput = Schemas['IssueInput'];
+export type IssueUpdate = Schemas['IssueUpdate'];
 
 export class ApiError extends Error {
   status: number;
@@ -73,11 +74,13 @@ function useSave<Input, Item extends { id: number }>(kind: 'events' | 'issues', 
       queryClient.setQueryData([kind, String(item.id)], item);
       void queryClient.invalidateQueries({ queryKey: [kind] });
     },
+    // Returned, so the save stays pending until the latest version is loaded.
+    onError: error => (isConflict(error) ? queryClient.invalidateQueries({ queryKey: [kind] }) : undefined),
   });
 }
 
 export const useSaveEvent = (id?: number) => useSave<EventInput, Event>('events', id);
-export const useSaveIssue = (id?: number) => useSave<IssueInput, Issue>('issues', id);
+export const useSaveIssue = (id?: number) => useSave<IssueInput | IssueUpdate, Issue>('issues', id);
 
 export function useDelete(kind: 'events' | 'issues', id: number) {
   const queryClient = useQueryClient();
@@ -89,6 +92,9 @@ export function useDelete(kind: 'events' | 'issues', id: number) {
     },
   });
 }
+
+/** True when a save was refused because the item has changed since it was loaded. */
+export const isConflict = (error: Error | null) => error instanceof ApiError && error.status === 409;
 
 /** True when a detail page's ID doesn't match anything, including one that isn't a number. */
 export const isMissing = (error: Error | null) =>
