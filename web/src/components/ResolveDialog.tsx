@@ -22,7 +22,7 @@ export function resolvedBody(body = '', resolution = '', notes = ''): string {
 
 export function ResolveDialog({ issue, onResolved, onClose }: {
   issue: Issue;
-  onResolved: () => void;
+  onResolved: (issue: Issue) => void;
   onClose: () => void;
 }) {
   const save = useSaveIssue(issue.id);
@@ -40,7 +40,7 @@ export function ResolveDialog({ issue, onResolved, onClose }: {
         resolvedBy: optional(data, 'resolvedBy'),
         resolutionType: optional(data, 'resolutionType'),
       },
-      { onSuccess: onResolved },
+      { onSuccess: resolved => onResolved(resolved) },
     );
   };
 

@@ -8,9 +8,10 @@ import { Icon } from '../components/Icon';
 import { IssueForm } from '../components/IssueForm';
 import { Markdown } from '../components/Markdown';
 import { ActionButton, BackLink, LoadStatus, MetaItem } from '../components/page';
+import { AssigneeEditor, PriorityMenu, StatusMenu } from '../components/QuickEdit';
 import { ResolveDialog } from '../components/ResolveDialog';
 import { daysBetween, formatLongDate } from '../dates';
-import { issueCategories, issuePriorities, issueStatuses, resolutionTypes } from '../styles';
+import { issueCategories, issueStatuses, resolutionTypes } from '../styles';
 
 /** The issue list, filtered as it was when this issue was opened from it. */
 const useListPath = () => `/issues${useLocation().state?.listSearch ?? ''}`;
@@ -77,30 +78,26 @@ function IssueDetail({ issue }: { issue: Issue }) {
       {editing ? (
         <IssueForm issue={issue} onSaved={() => edit(false)} onCancel={() => edit(false)} />
       ) : (
-        <IssueView issue={issue} />
+        <IssueView issue={issue} onResolve={() => setDialog('resolve')} />
       )}
     </>
   );
 }
 
-function IssueView({ issue }: { issue: Issue }) {
+function IssueView({ issue, onResolve }: { issue: Issue; onResolve: () => void }) {
   const status = issueStatuses[issue.status];
   const category = issue.category && issueCategories[issue.category];
   return (
     <>
-      <div className="rounded-2xl border border-gray-800 bg-gray-900/50 overflow-hidden mb-10 shadow-xl">
-        <div className={`h-1 w-full ${status.bar}`} />
+      <div className="rounded-2xl border border-gray-800 bg-gray-900/50 mb-10 shadow-xl">
+        {/* Clips the bar to the card's corners. The card can't, as that would cut off open menus. */}
+        <div className="h-4 -mb-3 overflow-hidden rounded-t-2xl">
+          <div className={`h-1 w-full ${status.bar}`} />
+        </div>
         <div className="p-6 md:p-8">
           <div className="flex flex-wrap items-center gap-1.5 mb-4">
-            <span className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border font-semibold capitalize ${status.badge}`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${status.dot}`} />
-              {issue.status}
-            </span>
-            {issue.priority && (
-              <span className={`inline-flex items-center text-xs px-2.5 py-1 rounded-full border font-semibold capitalize ${issuePriorities[issue.priority]}`}>
-                {issue.priority} priority
-              </span>
-            )}
+            <StatusMenu issue={issue} onResolve={onResolve} className="gap-1.5 px-2.5 py-1" />
+            <PriorityMenu issue={issue} className="gap-1.5 px-2.5 py-1" />
             {category && (
               <span className={`inline-flex items-center text-xs px-2.5 py-1 rounded-full border font-semibold ${category.badge}`}>
                 {category.label}
@@ -122,11 +119,9 @@ function IssueView({ issue }: { issue: Issue }) {
                 <div className="text-sm text-gray-200">{issue.reporter}</div>
               </MetaItem>
             )}
-            {issue.assignee && (
-              <MetaItem icon="shield" label="Assignee" accent={status.accent}>
-                <div className="text-sm text-gray-200">{issue.assignee}</div>
-              </MetaItem>
-            )}
+            <MetaItem icon="shield" label="Assignee" accent={status.accent}>
+              <AssigneeEditor issue={issue} />
+            </MetaItem>
           </div>
           {issue.tags && issue.tags.length > 0 && (
             <div className="mt-4 pt-4 border-t border-gray-800 flex flex-wrap gap-1.5">
@@ -140,7 +135,7 @@ function IssueView({ issue }: { issue: Issue }) {
           )}
         </div>
       </div>
-      {(issue.resolvedDate || issue.resolvedBy || issue.resolutionType) && <Resolution issue={issue} />}
+      {(issue.status === 'resolved' || issue.status === 'closed') && (issue.resolvedDate || issue.resolvedBy || issue.resolutionType) && <Resolution issue={issue} />}
       {issue.body && <Markdown body={issue.body} linkClass="prose-a:text-rose-400" />}
     </>
   );
