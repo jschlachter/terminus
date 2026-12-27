@@ -1,16 +1,78 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { type ReactNode, useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router';
 import { type Issue, issuesQuery } from '../api';
 import { Icon } from '../components/Icon';
 import { LoadStatus } from '../components/page';
-import { formatDate } from '../dates';
+import { formatDate, today } from '../dates';
+import { assigneesOf, filterIssues, type IssueFilters, isOverdue, sortByAttention, sortNewest } from '../issues';
 import { issueCategories, issuePriorities, issueStatuses } from '../styles';
 
+const statusOptions = {
+  '': 'Active',
+  open: 'Open',
+  'in-progress': 'In Progress',
+  resolved: 'Resolved',
+  closed: 'Closed',
+  all: 'All statuses',
+};
+
+// Stands for no assignee parameter, because an empty one means unassigned.
+const everyone = '*';
+
 export function IssueListPage() {
-  const { data: issues, error } = useQuery(issuesQuery);
+  // Render after every refresh, even one without changes, so that issues become overdue at midnight.
+  const { data: issues, error, isPaused } = useQuery({ ...issuesQuery, notifyOnChangeProps: 'all' });
+  const [params, setParams] = useSearchParams();
+  const searchBox = useRef<HTMLInputElement>(null);
+
+  const status = params.get('status') ?? '';
+  const search = params.get('q') ?? '';
+  const filters: IssueFilters = {
+    status: status && Object.hasOwn(statusOptions, status) ? (status as IssueFilters['status']) : undefined,
+    assignee: params.get('assignee') ?? undefined,
+    search,
+  };
+  const newest = params.get('sort') === 'newest';
+  const filtered = filters.status !== undefined || filters.assignee !== undefined || search.trim() !== '';
+
+  /** Sets URL parameters, or removes those that are undefined. */
+  const update = (changes: Record<string, string | undefined>, replace = false) => {
+    const next = new URLSearchParams(params);
+    for (const [name, value] of Object.entries(changes)) {
+      if (value === undefined) next.delete(name);
+      else next.set(name, value);
+    }
+    setParams(next, { replace, preventScrollReset: true });
+  };
+
+  const clear = () => {
+    update({ status: undefined, assignee: undefined, q: undefined });
+    searchBox.current?.focus(); // The button that was pressed goes away.
+  };
+
+  // The URL updates slightly after each keystroke, so the box keeps its own text while
+  // typing, which replaces the URL. Any other navigation, such as Back, sets the text.
+  const navigationType = useNavigationType();
+  useEffect(() => {
+    if (navigationType !== 'REPLACE') searchBox.current!.value = search;
+  }, [search, navigationType]);
+
+  const now = today();
+  const matching = filterIssues(issues ?? [], filters);
+  const shown = newest ? sortNewest(matching) : sortByAttention(matching, now);
+
+  const assignees = assigneesOf(issues ?? []);
+  let assignee = filters.assignee ?? everyone;
+  if (assignee && assignee !== everyone) {
+    const known = assignees.find(name => name.toLowerCase() === assignee.toLowerCase());
+    if (known) assignee = known;
+    else assignees.push(assignee); // A bookmarked name that has no issues now.
+  }
+
   return (
     <>
-      <div className="mb-8">
+      <div className="mb-6">
         <div className="flex items-center justify-between gap-2 mb-3">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-rose-400">
             <Icon name="alert" className="w-3.5 h-3.5" />
@@ -25,75 +87,117 @@ export function IssueListPage() {
           </Link>
         </div>
         <h1 className="text-4xl font-bold tracking-tight text-white">Issue Tracker</h1>
-        <p className="mt-2 text-sm text-gray-500">
-          {!issues
-            ? '\u00a0'
-            : issues.length === 0
-              ? 'No issues yet. Submit one to get started.'
-              : `${issues.length} issue${issues.length === 1 ? '' : 's'} — newest first`}
-        </p>
+      </div>
+
+      <div role="search" className="grid grid-cols-2 sm:flex gap-2">
+        <input
+          ref={searchBox}
+          type="search"
+          aria-label="Search issues"
+          placeholder="Search issues"
+          defaultValue={search}
+          onChange={e => update({ q: e.target.value.trim() ? e.target.value : undefined }, true)}
+          className={`${controlClass} grow min-w-0 placeholder-gray-400 scheme-dark`}
+        />
+        <Select label="Status" value={filters.status ?? ''} onChange={value => update({ status: value || undefined })}>
+          {Object.entries(statusOptions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </Select>
+        <Select label="Assignee" value={assignee} onChange={value => update({ assignee: value === everyone ? undefined : value })}>
+          <option value={everyone}>Everyone</option>
+          <option value="">Unassigned</option>
+          {assignees.map(name => <option key={name}>{name}</option>)}
+        </Select>
+        <Select label="Sort" value={newest ? 'newest' : ''} onChange={value => update({ sort: value || undefined })}>
+          <option value="">Attention first</option>
+          <option value="newest">Newest first</option>
+        </Select>
+      </div>
+
+      <div className="flex items-center justify-between gap-4 min-h-10 text-sm text-gray-400">
+        <div role="status">
+          {issues && issues.length > 0 && <p>Showing {shown.length} of {issues.length} issue{issues.length === 1 ? '' : 's'}</p>}
+          {issues && (error || isPaused) && <p className="text-amber-300">Couldn’t refresh. This list may be out of date.</p>}
+        </div>
+        {filtered && <button type="button" onClick={clear} className={`${linkClass} shrink-0`}>Clear filters</button>}
       </div>
 
       {!issues ? (
         <LoadStatus error={error} />
       ) : issues.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-800 bg-gray-900/30 px-8 py-16 text-center">
-          <svg className="w-10 h-10 text-gray-700 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-          </svg>
-          <p className="text-gray-600 text-sm">No issues found.</p>
-          <Link to="/issues/new" className="mt-4 inline-flex items-center gap-1.5 text-sm text-rose-400 hover:text-rose-300 transition-colors">
-            Submit the first issue →
-          </Link>
-        </div>
+        <Empty message="No issues yet.">
+          <Link to="/issues/new" className={linkClass}>Submit the first issue →</Link>
+        </Empty>
+      ) : shown.length === 0 ? (
+        filtered ? (
+          <Empty message="No issues match.">
+            <button type="button" onClick={clear} className={linkClass}>Clear filters</button>
+          </Empty>
+        ) : (
+          <Empty message="No active issues.">
+            <button type="button" onClick={() => update({ status: 'all' })} className={linkClass}>Show all issues</button>
+          </Empty>
+        )
       ) : (
-        <ul className="space-y-3">
-          {issues.map(issue => <IssueRow key={issue.id} issue={issue} />)}
+        <ul className="space-y-2">
+          {shown.map(issue => <IssueRow key={issue.id} issue={issue} overdue={isOverdue(issue, now)} />)}
         </ul>
       )}
     </>
   );
 }
 
-function IssueRow({ issue }: { issue: Issue }) {
+const linkClass = 'text-sm text-rose-400 hover:text-rose-300 transition-colors';
+const controlClass =
+  'bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent transition-colors';
+
+function Select({ label, value, onChange, children }: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <select aria-label={label} value={value} onChange={e => onChange(e.target.value)} className={`${controlClass} min-w-0 sm:max-w-44`}>
+      {children}
+    </select>
+  );
+}
+
+function Empty({ message, children }: { message: string; children: ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-gray-800 bg-gray-900/30 px-8 py-16 text-center">
+      <p className="text-gray-400 text-sm mb-4">{message}</p>
+      {children}
+    </div>
+  );
+}
+
+function IssueRow({ issue, overdue }: { issue: Issue; overdue: boolean }) {
+  const { search } = useLocation();
   const status = issueStatuses[issue.status];
-  const category = issue.category && issueCategories[issue.category];
+  const due = issue.dueDate && formatDate(issue.dueDate, { month: 'short', day: 'numeric', year: 'numeric' });
   return (
     <li>
       <Link
         to={`/issues/${issue.id}`}
-        className="block rounded-xl border border-gray-800 bg-gray-900/50 hover:border-gray-700 hover:bg-gray-900 transition-colors px-5 py-4 group"
+        state={{ listSearch: search }}
+        className="block rounded-xl border border-gray-800 bg-gray-900/50 hover:border-gray-700 hover:bg-gray-900 transition-colors px-4 py-2.5 group"
       >
-        <div className="flex flex-wrap items-center gap-1.5 mb-2">
-          <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border font-semibold capitalize ${status.badge}`}>
+        <div className="flex items-start gap-2 mb-1">
+          <span className={`shrink-0 inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border font-semibold capitalize ${status.badge}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${status.dot}`} />
             {issue.status}
           </span>
-          {issue.priority && (
-            <span className={`inline-flex items-center text-xs px-2 py-0.5 rounded-full border font-semibold capitalize ${issuePriorities[issue.priority]}`}>
-              {issue.priority}
-            </span>
-          )}
-          {category && (
-            <span className={`inline-flex items-center text-xs px-2 py-0.5 rounded-full border font-semibold ${category.badge}`}>
-              {category.label}
-            </span>
-          )}
+          <span className="min-w-0 wrap-anywhere text-sm font-semibold text-gray-100 group-hover:text-white transition-colors leading-snug pt-0.5">{issue.title}</span>
         </div>
-        <p className="text-sm font-semibold text-gray-100 group-hover:text-white transition-colors leading-snug mb-1.5">{issue.title}</p>
-        {issue.description && <p className="text-xs text-gray-500 leading-relaxed mb-2 line-clamp-2">{issue.description}</p>}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600">
-          <span>Submitted {formatDate(issue.date, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
-          {issue.reporter && <span>By {issue.reporter}</span>}
-          {issue.assignee && <span>Assigned to {issue.assignee}</span>}
-          {issue.dueDate && <span>Due {issue.dueDate}</span>}
-          {issue.tags && issue.tags.length > 0 && (
-            <span className="flex items-center gap-1 flex-wrap">
-              {issue.tags.map(tag => (
-                <span key={tag} className="bg-gray-800 text-gray-400 px-1.5 py-0.5 rounded text-xs">{tag}</span>
-              ))}
-            </span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400">
+          <span>#{issue.id}</span>
+          {issue.priority && (
+            <span className={`px-2 rounded-full border font-semibold capitalize ${issuePriorities[issue.priority]}`}>{issue.priority}</span>
           )}
+          {issue.category && <span>{issueCategories[issue.category].label}</span>}
+          <span className="min-w-0 wrap-anywhere">{issue.assignee ?? 'Unassigned'}</span>
+          {due && (overdue ? <span className="font-semibold text-red-300">Overdue, {due}</span> : <span>Due {due}</span>)}
         </div>
       </Link>
     </li>

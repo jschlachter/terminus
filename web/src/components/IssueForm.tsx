@@ -74,7 +74,7 @@ export function IssueForm({ issue, onSaved, onCancel }: {
           <TagInput id="tags" tags={tags} onChange={setTags} accent={accent} />
         </Field>
       </div>
-      <TextAreaField name="description" label="Short description" hint="shown in the issue list" ring={ring} error={errors.description} rows={3} defaultValue={issue?.description} placeholder="Brief one-or-two sentence summary of the issue…" />
+      <TextAreaField name="description" label="Short description" hint="shown at the top of the issue" ring={ring} error={errors.description} rows={3} defaultValue={issue?.description} placeholder="Brief one-or-two sentence summary of the issue…" />
       <Divider />
       <BodyField
         label="Issue details"
