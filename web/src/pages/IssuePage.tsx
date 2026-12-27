@@ -63,7 +63,7 @@ function IssueDetail({ issue }: { issue: Issue }) {
           issue={issue}
           onResolved={() => {
             setDialog(undefined);
-            setEditing(false); // An open edit form would overwrite the resolution.
+            setEditing(false); // An open edit form is now out of date and couldn't be saved.
           }}
           onClose={() => setDialog(undefined)}
         />

@@ -1,8 +1,9 @@
 import { useId, useState } from 'react';
-import { type Issue, type IssueInput, useSaveIssue } from '../api';
+import { isConflict, type Issue, type IssueInput, useSaveIssue } from '../api';
 import { today } from '../dates';
 import { issueCategories } from '../styles';
 import { accents, BodyField, Divider, Field, fieldErrors, FormCard, InputField, optional, SelectField, TextAreaField } from './fields';
+import { ErrorAlert } from './page';
 import type { IssueDraft } from './QuickAdd';
 import { TagInput } from './TagInput';
 
@@ -14,12 +15,15 @@ const categories = {
 };
 
 /** Creates an issue, starting from any initial values, or edits the one given. */
-export function IssueForm({ issue, initial, onSaved, onCancel }: {
+export function IssueForm({ issue: latest, initial, onSaved, onCancel }: {
   issue?: Issue;
   initial?: IssueDraft;
   onSaved: (issue: Issue) => void;
   onCancel: () => void;
 }) {
+  // The prop refreshes in the background. Keep the version that editing began
+  // from, so that saving over someone else's change is refused.
+  const [issue] = useState(latest);
   const save = useSaveIssue(issue?.id);
   const [tags, setTags] = useState(issue?.tags ?? []);
   const tagsId = useId();
@@ -46,8 +50,10 @@ export function IssueForm({ issue, initial, onSaved, onCancel }: {
       resolvedBy: issue?.resolvedBy,
       resolutionType: issue?.resolutionType,
     };
-    save.mutate(input, { onSuccess: onSaved });
+    save.mutate(issue ? { ...input, updatedAt: issue.updatedAt } : input, { onSuccess: onSaved });
   };
+
+  const conflict = isConflict(save.error);
 
   return (
     <FormCard
@@ -55,10 +61,21 @@ export function IssueForm({ issue, initial, onSaved, onCancel }: {
       editing={issue && 'Editing Issue'}
       submitLabel={issue ? 'Save Changes' : save.isPending ? 'Submitting…' : 'Submit Issue'}
       pending={save.isPending}
-      error={save.error}
+      error={conflict ? null : save.error}
       onSubmit={onSubmit}
       onCancel={onCancel}
     >
+      {conflict && (
+        <ErrorAlert
+          message={
+            <>
+              Not saved: this issue has changed since you started editing. Your text is still here. Open the{' '}
+              <a href={`/issues/${issue?.id}`} target="_blank" className="underline hover:text-red-200">latest version</a>{' '}
+              in a new tab and make your changes there.
+            </>
+          }
+        />
+      )}
       <InputField name="title" label="Title" required ring={ring} error={errors.title} defaultValue={values?.title} placeholder="e.g. Login page throws 500 on invalid credentials" />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <InputField name="date" label="Date submitted" type="date" required ring={ring} error={errors.date} defaultValue={issue?.date ?? today()} />

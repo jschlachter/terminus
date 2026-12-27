@@ -59,7 +59,7 @@ export function MetaItem({ icon, label, accent, tile = 'bg-gray-800', children }
   );
 }
 
-export function ErrorAlert({ message }: { message: string }) {
+export function ErrorAlert({ message }: { message: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Not returned: newer browsers return a promise, which React would call as a cleanup.

@@ -2,11 +2,13 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/jschlachter/terminus/internal/db"
 )
@@ -27,6 +29,19 @@ type IssueInput struct {
 	ResolvedDate   string   `json:"resolvedDate,omitempty" yaml:"resolvedDate" format:"date" doc:"Day the issue was resolved, as YYYY-MM-DD." example:"2026-07-20"`
 	ResolvedBy     string   `json:"resolvedBy,omitempty" yaml:"resolvedBy" doc:"Who resolved the issue." example:"Jordan Ellis"`
 	ResolutionType string   `json:"resolutionType,omitempty" yaml:"resolutionType" enum:"fixed,wont-fix,duplicate,workaround,by-design" doc:"How the issue was resolved." example:"fixed"`
+}
+
+// IssueUpdate replaces an issue, unless it has changed since UpdatedAt.
+type IssueUpdate struct {
+	IssueInput
+	UpdatedAt time.Time `json:"updatedAt" doc:"The updatedAt value of the version being edited. The update is refused if the issue has changed since." example:"2026-07-18T14:30:00Z"`
+}
+
+// IssuePatch is a quick edit. Nil fields stay as they are.
+type IssuePatch struct {
+	Status   *string `json:"status,omitempty" enum:"open,in-progress,resolved,closed" doc:"Where the issue is in its lifecycle." example:"in-progress"`
+	Priority *string `json:"priority,omitempty" enum:",low,medium,high,critical" doc:"How urgent the issue is. An empty string clears it." example:"high"`
+	Assignee *string `json:"assignee,omitempty" doc:"Person or team working on the issue. An empty string clears it." example:"Dev Team"`
 }
 
 // Issue is a stored issue.
@@ -171,12 +186,12 @@ func registerIssues(api huma.API, q *db.Queries) {
 		Method:      http.MethodPut,
 		Path:        "/api/issues/{id}",
 		Summary:     "Update an issue",
-		Description: "Replaces every editable field of an issue. Optional fields that are left out are cleared.",
+		Description: "Replaces every editable field of an issue. Optional fields that are left out are cleared. If the issue has changed since the given updatedAt, the request is refused with 409 and nothing is saved.",
 		Tags:        tags,
-		Errors:      []int{http.StatusNotFound},
+		Errors:      []int{http.StatusNotFound, http.StatusConflict},
 	}, func(ctx context.Context, in *struct {
 		IssueID
-		Body IssueInput
+		Body IssueUpdate
 	}) (*issueOutput, error) {
 		p, err := in.Body.Params()
 		if err != nil {
@@ -198,6 +213,40 @@ func registerIssues(api huma.API, q *db.Queries) {
 			ResolvedDate:   p.ResolvedDate,
 			ResolvedBy:     p.ResolvedBy,
 			ResolutionType: p.ResolutionType,
+			UpdatedAt:      in.Body.UpdatedAt,
+		})
+		if errors.Is(err, pgx.ErrNoRows) {
+			// Either the issue has changed or it doesn't exist.
+			if _, err = q.GetIssue(ctx, in.ID); err == nil {
+				return nil, huma.Error409Conflict("the issue has changed since it was loaded")
+			}
+		}
+		if err != nil {
+			return nil, queryError(err, "issue")
+		}
+		return &issueOutput{issueFromRow(row)}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "patch-issue",
+		Method:      http.MethodPatch,
+		Path:        "/api/issues/{id}",
+		Summary:     "Change an issue's status, priority or assignee",
+		Description: "Changes only the given fields. If two people change the same field, the last change wins.",
+		Tags:        tags,
+		Errors:      []int{http.StatusNotFound},
+	}, func(ctx context.Context, in *struct {
+		IssueID
+		Body IssuePatch
+	}) (*issueOutput, error) {
+		if in.Body.Assignee != nil {
+			*in.Body.Assignee = strings.TrimSpace(*in.Body.Assignee)
+		}
+		row, err := q.PatchIssue(ctx, db.PatchIssueParams{
+			ID:       in.ID,
+			Status:   in.Body.Status,
+			Priority: in.Body.Priority,
+			Assignee: in.Body.Assignee,
 		})
 		if err != nil {
 			return nil, queryError(err, "issue")

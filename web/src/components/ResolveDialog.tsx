@@ -1,4 +1,4 @@
-import { type Issue, useSaveIssue } from '../api';
+import { isConflict, type Issue, useSaveIssue } from '../api';
 import { today } from '../dates';
 import { resolutionTypes } from '../styles';
 import { fieldErrors, InputField, optional, SelectField, TextAreaField } from './fields';
@@ -30,7 +30,7 @@ export function ResolveDialog({ issue, onResolved, onClose }: {
   const ring = 'focus:ring-emerald-500';
 
   const onSubmit = (data: FormData) => {
-    const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...input } = issue;
+    const { id: _id, createdAt: _createdAt, ...input } = issue;
     save.mutate(
       {
         ...input,
@@ -66,7 +66,19 @@ export function ResolveDialog({ issue, onResolved, onClose }: {
           <SelectField name="resolutionType" label="Resolution type" ring={ring} error={errors.resolutionType} options={typeOptions} />
           <TextAreaField name="resolution" label="Resolution" hint="what was done — markdown supported" ring={ring} rows={4} placeholder="Describe how the issue was resolved…" className="font-mono text-sm" />
           <TextAreaField name="notes" label="Notes" hint="optional" ring={ring} rows={3} placeholder="Any follow-up actions, references, or context…" className="text-sm" />
-          {save.error && <ErrorAlert message={save.error.message} />}
+          {save.error && (
+            <ErrorAlert
+              message={
+                isConflict(save.error) ? (
+                  <>
+                    Not saved: this issue has just changed. Check the{' '}
+                    <a href={`/issues/${issue.id}`} target="_blank" className="underline hover:text-red-200">latest version</a>{' '}
+                    (opens in a new tab), then try again.
+                  </>
+                ) : save.error.message
+              }
+            />
+          )}
           <div className="flex justify-end gap-3 pt-1">
             <CancelButton onClick={onClose} />
             <button
