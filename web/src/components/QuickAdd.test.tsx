@@ -5,12 +5,14 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { IssueInput } from '../api';
 import { today } from '../dates';
+import { setMyName } from '../myName';
 import { IssuePage } from '../pages/IssuePage';
 import { NewIssuePage } from '../pages/NewIssuePage';
 import { Layout } from './Layout';
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -71,6 +73,7 @@ async function fill(user: ReturnType<typeof userEvent.setup>, title: string) {
 test('Enter saves an open issue submitted today, closes the dialog and links to the issue', async () => {
   const { user, saved } = setup();
   await fill(user, 'Printer jam');
+  expect(dialog().queryByText(/Reported by/)).toBeNull();
   await user.type(field(/Title/), '{Enter}');
   const link = await within(await screen.findByRole('status')).findByRole('link', { name: 'Printer jam' });
   expect(link.getAttribute('href')).toBe('/issues/1');
@@ -145,4 +148,27 @@ test('an API error is shown beside its field and keeps what was typed, with the 
 
   await user.type(field(/Title/), 'ge reader{Enter}');
   await waitFor(() => expect(saved.map(issue => issue.title)).toEqual(['badge reader']));
+});
+
+test('quick add shows and saves the remembered name as the reporter', async () => {
+  setMyName('Sam Lee');
+  const { user, saved } = setup();
+  await user.click(openButton());
+  dialog().getByText('Reported by Sam Lee');
+  await user.type(field(/Title/), 'Printer jam{Enter}');
+  await waitFor(() => expect(saved).toMatchObject([{ title: 'Printer jam', reporter: 'Sam Lee' }]));
+});
+
+test('more details starts the reporter with the remembered name, which can be changed', async () => {
+  setMyName('Sam Lee');
+  const { user, saved } = setup();
+  await user.click(openButton());
+  await user.type(field(/Title/), 'Printer jam');
+  await user.click(dialog().getByRole('button', { name: 'More details' }));
+  const reporter = await screen.findByLabelText<HTMLInputElement>('Reporter');
+  expect(reporter.value).toBe('Sam Lee');
+  await user.clear(reporter);
+  await user.type(reporter, 'Ana Ruiz');
+  await user.click(screen.getByRole('button', { name: 'Submit Issue' }));
+  await waitFor(() => expect(saved).toMatchObject([{ title: 'Printer jam', reporter: 'Ana Ruiz' }]));
 });

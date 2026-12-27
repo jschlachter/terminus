@@ -1,6 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
-import { isConflict, type Issue, type IssueInput, useSaveIssue } from '../api';
+import { isConflict, type Issue, type IssueInput, issuesQuery, useSaveIssue } from '../api';
 import { today } from '../dates';
+import { peopleOf, tagsOf } from '../issues';
+import { useMyName } from '../myName';
 import { issueCategories } from '../styles';
 import { accents, BodyField, Divider, Field, fieldErrors, FormCard, InputField, optional, SelectField, TextAreaField } from './fields';
 import { ConflictAlert } from './page';
@@ -27,6 +30,9 @@ export function IssueForm({ issue: latest, initial, onSaved, onCancel }: {
   const save = useSaveIssue(issue?.id);
   const [tags, setTags] = useState(issue?.tags ?? []);
   const tagsId = useId();
+  const peopleId = useId();
+  const myName = useMyName();
+  const { data: issues = [] } = useQuery(issuesQuery);
   const values = issue ?? initial;
   const errors = fieldErrors(save.error);
   const accent = issue ? 'amber' : 'rose';
@@ -76,13 +82,16 @@ export function IssueForm({ issue: latest, initial, onSaved, onCancel }: {
         <SelectField name="category" label="Category" ring={ring} error={errors.category} defaultValue={issue?.category} options={categories} />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <InputField name="reporter" label="Reporter" ring={ring} error={errors.reporter} defaultValue={issue?.reporter} placeholder="Name or email" />
-        <InputField name="assignee" label="Assignee" ring={ring} error={errors.assignee} defaultValue={values?.assignee} placeholder="Name or email" />
+        <InputField name="reporter" label="Reporter" ring={ring} error={errors.reporter} defaultValue={issue ? issue.reporter : myName} list={peopleId} autoComplete="off" placeholder="Name or email" />
+        <InputField name="assignee" label="Assignee" ring={ring} error={errors.assignee} defaultValue={values?.assignee} list={peopleId} autoComplete="off" placeholder="Name or email" />
+        <datalist id={peopleId}>
+          {peopleOf(issues).map(name => <option key={name} value={name} />)}
+        </datalist>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <InputField name="dueDate" label="Due date" type="date" ring={ring} error={errors.dueDate} defaultValue={values?.dueDate} />
         <Field id={tagsId} label="Tags" hint="comma or Enter to add" error={errors.tags}>
-          <TagInput id={tagsId} tags={tags} onChange={setTags} accent={accent} />
+          <TagInput id={tagsId} tags={tags} onChange={setTags} suggestions={tagsOf(issues)} accent={accent} />
         </Field>
       </div>
       <TextAreaField name="description" label="Short description" hint="shown at the top of the issue" ring={ring} error={errors.description} rows={3} defaultValue={issue?.description} placeholder="Brief one-or-two sentence summary of the issue…" />

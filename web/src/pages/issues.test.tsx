@@ -4,11 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Issue } from '../api';
+import { setMyName } from '../myName';
 import { IssueListPage } from './IssueListPage';
 import { IssuePage } from './IssuePage';
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -136,4 +138,41 @@ test('a failed refresh keeps the list and says it may be out of date', async () 
   await act(() => queryClient.refetchQueries());
   await screen.findByText(/may be out of date/);
   await shows('Login fails', 'Printer jam');
+});
+
+const myIssues = () => screen.getByRole('button', { name: 'My issues' });
+
+test('My issues turns the assignee filter on and off, and keeps other filters', async () => {
+  setMyName('Dev Team');
+  const { user, router } = open('/issues?status=all');
+  await shows('Login fails', 'Printer jam', 'Old outage');
+  expect(myIssues().getAttribute('aria-pressed')).toBe('false');
+  await user.click(myIssues());
+  await shows('Login fails', 'Old outage');
+  expect(router.state.location.search).toBe('?status=all&assignee=Dev+Team');
+  expect(myIssues().getAttribute('aria-pressed')).toBe('true');
+  await user.click(myIssues());
+  await shows('Login fails', 'Printer jam', 'Old outage');
+  expect(router.state.location.search).toBe('?status=all');
+});
+
+test('My issues appears pressed for a bookmark with the name in another case', async () => {
+  setMyName('Dev Team');
+  open('/issues?assignee=dev%20team');
+  await shows('Login fails');
+  expect(myIssues().getAttribute('aria-pressed')).toBe('true');
+});
+
+test('My issues asks for a name first, and filters once one is saved', async () => {
+  const { user, router } = open('/issues');
+  await shows('Login fails', 'Printer jam');
+  await user.click(myIssues());
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(router.state.location.search).toBe('');
+
+  await user.click(myIssues());
+  await user.type(screen.getByRole('combobox', { name: 'Your name' }), 'Dev Team{Enter}');
+  await shows('Login fails');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(myIssues().getAttribute('aria-pressed')).toBe('true');
 });

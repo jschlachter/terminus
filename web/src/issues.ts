@@ -45,7 +45,16 @@ export const sortByAttention = (issues: Issue[], today: string) =>
     );
   });
 
-/** Everyone with an issue, by name. Names that differ only in case are one person. */
-export const assigneesOf = (issues: Issue[]) =>
-  [...new Map(issues.flatMap(({ assignee }) => (assignee ? [[assignee.toLowerCase(), assignee]] : []))).values()]
+/** The names in order. Names that differ only in case are one person. */
+const uniqueNames = (names: (string | undefined)[]) =>
+  [...new Map(names.flatMap(name => (name ? [[name.toLowerCase(), name]] : []))).values()]
     .sort((a, b) => a.localeCompare(b));
+
+/** Everyone with an issue, by name. */
+export const assigneesOf = (issues: Issue[]) => uniqueNames(issues.map(issue => issue.assignee));
+
+/** Everyone who has reported or been assigned an issue, by name. */
+export const peopleOf = (issues: Issue[]) => uniqueNames(issues.flatMap(issue => [issue.reporter, issue.assignee]));
+
+export const tagsOf = (issues: Issue[]) =>
+  [...new Set(issues.flatMap(issue => issue.tags ?? []))].sort((a, b) => a.localeCompare(b));

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { Icon, type IconName } from './Icon';
 import { MessageProvider, MessageRegion } from './Message';
+import { MyNameButton } from './MyName';
 import { emptyDraft, QuickAdd } from './QuickAdd';
 import { UserMenu } from './UserMenu';
 
@@ -15,7 +16,8 @@ export function Layout() {
   return (
     <MessageProvider>
       <header className="sticky top-0 z-50 border-b border-gray-800 bg-gray-950/90 backdrop-blur-sm">
-        <div className="max-w-3xl mx-auto px-4 md:px-6 h-10 flex items-center justify-end border-b border-gray-800/70">
+        <div className="max-w-3xl mx-auto px-4 md:px-6 h-10 flex items-center justify-end gap-2 border-b border-gray-800/70">
+          <MyNameButton />
           <UserMenu />
         </div>
         <nav>
