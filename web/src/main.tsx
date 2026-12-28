@@ -11,6 +11,7 @@ import { IssueListPage } from './pages/IssueListPage';
 import { IssuePage } from './pages/IssuePage';
 import { NewEventPage } from './pages/NewEventPage';
 import { NewIssuePage } from './pages/NewIssuePage';
+import { TodayPage } from './pages/TodayPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -23,7 +24,8 @@ const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { path: '/', element: <CalendarPage /> },
+      { path: '/', element: <TodayPage /> },
+      { path: '/calendar', element: <CalendarPage /> },
       { path: '/events/new', element: <NewEventPage /> },
       { path: '/events/:id', element: <EventPage /> },
       { path: '/issues', element: <IssueListPage /> },

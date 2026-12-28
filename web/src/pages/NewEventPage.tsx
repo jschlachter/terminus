@@ -9,7 +9,7 @@ export function NewEventPage() {
   const [params] = useSearchParams();
   // The week the calendar was showing, to go back to.
   const week = params.get('week') ?? '';
-  const calendar = isDate(week) ? `/?date=${week}` : '/';
+  const calendar = isDate(week) ? `/calendar?date=${week}` : '/calendar';
   return (
     <>
       <div className="flex mb-8"><BackLink to={calendar}>Back to calendar</BackLink></div>
@@ -23,7 +23,7 @@ export function NewEventPage() {
         <h1 className="text-4xl font-bold tracking-tight text-white">Create an Event</h1>
         <p className="mt-2 text-sm text-gray-500">Fill in the event details and optional markdown content below.</p>
       </div>
-      <EventForm onSaved={event => navigate(`/?date=${event.date}`)} onCancel={() => navigate(calendar)} />
+      <EventForm onSaved={event => navigate(`/calendar?date=${event.date}`)} onCancel={() => navigate(calendar)} />
     </>
   );
 }

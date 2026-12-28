@@ -45,6 +45,7 @@ export const eventsQuery = (from: string, to: string) =>
   queryOptions({
     queryKey: ['events', { from, to }],
     queryFn: () => request<Event[]>('GET', `/api/events?from=${from}&to=${to}`),
+    refetchInterval: 60_000, // Pauses while the page is hidden.
   });
 
 export const eventQuery = (id: string) =>

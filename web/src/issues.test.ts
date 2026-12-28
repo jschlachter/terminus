@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Issue } from './api';
-import { filterIssues, isOverdue, namesOf, sortByAttention, suggest, tagsOf } from './issues';
+import { filterIssues, isOverdue, namesOf, needsAttention, recentlyChanged, sortByAttention, suggest, tagsOf } from './issues';
 
 const today = '2026-07-15';
 
@@ -73,4 +73,23 @@ test('names count uses as reporter and assignee, ignoring case', () => {
     issue(4, { assignee: 'Sam' }),
   ];
   expect(namesOf(issues)).toEqual(['Sam', 'dev team', 'Ana']);
+});
+
+test('active issues that are overdue, critical or due within 3 days need attention', () => {
+  const issues = [
+    issue(1, { dueDate: '2026-07-14' }),
+    issue(2, { dueDate: '2026-07-15' }),
+    issue(3, { dueDate: '2026-07-18' }),
+    issue(4, { dueDate: '2026-07-19' }),
+    issue(5, { priority: 'critical' }),
+    issue(6, { priority: 'critical', status: 'resolved' }),
+    issue(7, { priority: 'high' }),
+  ];
+  expect(ids(needsAttention(issues, today))).toEqual([1, 5, 2, 3]);
+});
+
+test('recent changes are the 5 latest, whatever their UTC offset', () => {
+  const issues = [1, 2, 3, 4, 5, 6].map(id => issue(id, { updatedAt: `2026-07-0${id}T09:00:00-05:00` }));
+  issues.push(issue(7, { updatedAt: '2026-07-06T13:00:00Z' })); // An hour before issue 6.
+  expect(ids(recentlyChanged(issues))).toEqual([6, 7, 5, 4, 3]);
 });

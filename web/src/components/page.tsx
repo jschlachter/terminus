@@ -1,8 +1,17 @@
 import { type ReactNode, useEffect, useRef } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { Icon, type IconName } from './Icon';
 
 // Small pieces shared by the pages.
+
+/** Link state for opening an item from a page, so that the item can link back to it. */
+export const backTo = (path: string) => ({ back: path });
+
+/** Where a detail page goes back to: the page it was opened from, or else its usual one. */
+export function useBack(path: string, label: string) {
+  const back: string = useLocation().state?.back ?? path;
+  return { to: back, children: back === '/' ? 'Back to today' : label };
+}
 
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {
   return (

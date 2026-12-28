@@ -35,7 +35,7 @@ function open(path: string, events: Event[]) {
 
   const router = createMemoryRouter(
     [
-      { path: '/', element: <CalendarPage /> },
+      { path: '/calendar', element: <CalendarPage /> },
       { path: '/events/new', element: <NewEventPage /> },
       { path: '/events/:id', element: <EventPage /> },
     ],
@@ -52,7 +52,7 @@ function open(path: string, events: Event[]) {
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
 
 test('a weekend day is shown only when it has events', async () => {
-  open('/?date=2026-07-15', [event(1, 'Standup', '2026-07-13'), event(2, 'Release', '2026-07-18')]);
+  open('/calendar?date=2026-07-15', [event(1, 'Standup', '2026-07-13'), event(2, 'Release', '2026-07-18')]);
   await screen.findByText('Release');
   expect(screen.getByText('Saturday, Jul 18')).toBeTruthy();
   expect(screen.queryByText('Sunday, Jul 19')).toBeNull();
@@ -60,7 +60,7 @@ test('a weekend day is shown only when it has events', async () => {
 });
 
 test('a week without weekend events shows Monday to Friday', async () => {
-  open('/?date=2026-07-15', [event(1, 'Standup', '2026-07-13'), event(2, 'Next week', '2026-07-20')]);
+  open('/calendar?date=2026-07-15', [event(1, 'Standup', '2026-07-13'), event(2, 'Next week', '2026-07-20')]);
   await screen.findByText('Standup');
   expect(screen.getByText('Friday, Jul 17')).toBeTruthy();
   expect(screen.queryByText('Saturday, Jul 18')).toBeNull();
@@ -83,7 +83,7 @@ test('deleting an event returns to its week', async () => {
 });
 
 test.each(['link', 'button'] as const)('leaving a new event by the back %s returns to the week it was opened from', async role => {
-  const user = open('/?date=2026-07-15', []);
+  const user = open('/calendar?date=2026-07-15', []);
   await user.click(await screen.findByRole('link', { name: 'New event' }));
   await user.click(await screen.findByRole(role, { name: role === 'link' ? 'Back to calendar' : 'Cancel' }));
   await heading('July 13 – July 17, 2026');
