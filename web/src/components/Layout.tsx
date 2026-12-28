@@ -21,8 +21,9 @@ export function Layout() {
           <UserMenu />
         </div>
         <nav>
-          <div className="max-w-3xl mx-auto px-4 md:px-6 flex items-center gap-1 h-12">
-            <NavTab to="/" icon="calendar" label="Calendar" active={pathname === '/' || pathname.startsWith('/events')} />
+          <div className="max-w-3xl mx-auto px-4 md:px-6 flex items-center gap-0.5 sm:gap-1 h-12">
+            <NavTab to="/" icon="clock" label="Today" active={pathname === '/'} />
+            <NavTab to="/calendar" icon="calendar" label="Calendar" active={pathname === '/calendar' || pathname.startsWith('/events')} />
             <NavTab to="/issues" icon="alert" label="Issues" active={pathname.startsWith('/issues')} />
             <QuickAdd draft={draft} onChange={setDraft} />
           </div>
@@ -43,9 +44,10 @@ function NavTab({ to, icon, label, active }: { to: string; icon: IconName; label
   return (
     <Link
       to={to}
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${active ? 'bg-gray-800 text-white' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-900'}`}
+      className={`inline-flex items-center gap-1.5 px-1.5 sm:px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${active ? 'bg-gray-800 text-white' : 'text-gray-400 hover:text-gray-200 hover:bg-gray-900'}`}
     >
-      <Icon name={icon} />
+      {/* Phones have no room for the icons. */}
+      <span className="hidden sm:inline"><Icon name={icon} /></span>
       {label}
     </Link>
   );

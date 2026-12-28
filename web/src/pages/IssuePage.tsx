@@ -1,33 +1,33 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import { type Issue, isMissing, issueQuery, useDelete } from '../api';
 import { CopyLinkButton } from '../components/CopyLinkButton';
 import { DeleteDialog } from '../components/DeleteDialog';
 import { Icon } from '../components/Icon';
 import { IssueForm } from '../components/IssueForm';
 import { Markdown } from '../components/Markdown';
-import { ActionButton, BackLink, LoadStatus, MetaItem } from '../components/page';
+import { ActionButton, BackLink, LoadStatus, MetaItem, useBack } from '../components/page';
 import { AssigneeEditor, PriorityMenu, StatusMenu } from '../components/QuickEdit';
 import { ResolveDialog } from '../components/ResolveDialog';
 import { daysBetween, formatLongDate } from '../dates';
 import { issueCategories, issueStatuses, resolutionTypes } from '../styles';
 
-/** The issue list, filtered as it was when this issue was opened from it. */
-const useListPath = () => `/issues${useLocation().state?.listSearch ?? ''}`;
+/** The issue list, filtered as it was, or whichever page this issue was opened from. */
+const useIssueBack = () => useBack('/issues', 'Back to issues');
 
 export function IssuePage() {
-  const listPath = useListPath();
+  const back = useIssueBack();
   const { id = '' } = useParams();
   const { data: issue, error } = useQuery(issueQuery(id));
-  if (isMissing(error)) return <Navigate to={listPath} replace />;
+  if (isMissing(error)) return <Navigate to={back.to} replace />;
   if (!issue) return <LoadStatus error={error} />;
   return <IssueDetail key={issue.id} issue={issue} />;
 }
 
 function IssueDetail({ issue }: { issue: Issue }) {
   const navigate = useNavigate();
-  const listPath = useListPath();
+  const back = useIssueBack();
   const [editing, setEditing] = useState(false);
   const [dialog, setDialog] = useState<'delete' | 'resolve'>();
   const deletion = useDelete('issues', issue.id);
@@ -40,7 +40,7 @@ function IssueDetail({ issue }: { issue: Issue }) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-y-3 mb-8">
-        <BackLink to={listPath}>Back to issues</BackLink>
+        <BackLink {...back} />
         <div className="flex flex-wrap items-center gap-2">
           <CopyLinkButton />
           {!editing && <ActionButton icon="edit" color="amber" onClick={() => edit(true)}>Edit</ActionButton>}
@@ -57,7 +57,7 @@ function IssueDetail({ issue }: { issue: Issue }) {
           title={issue.title}
           pending={deletion.isPending}
           error={deletion.error}
-          onConfirm={() => deletion.mutate(undefined, { onSuccess: () => navigate(listPath) })}
+          onConfirm={() => deletion.mutate(undefined, { onSuccess: () => navigate(back.to) })}
           onClose={() => {
             setDialog(undefined);
             deletion.reset();

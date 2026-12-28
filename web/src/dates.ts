@@ -8,7 +8,21 @@ export const isDate = (value: string) =>
 
 /** Today in US Central, where every date in Terminus is entered and shown. */
 export const today = () =>
-  new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Chicago' }).format();
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Chicago' }).format(new Date());
+
+/** The time now in US Central, as HH:MM like event times. */
+export const timeNow = () =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit' }).format(new Date());
+
+/** How long ago a timestamp was, such as "5 minutes ago". */
+export function timeAgo(timestamp: string): string {
+  const minutes = Math.floor((Date.now() - Date.parse(timestamp)) / 60_000);
+  if (minutes < 1) return 'just now';
+  const format = new Intl.RelativeTimeFormat('en-US');
+  if (minutes < 60) return format.format(-minutes, 'minute');
+  if (minutes < 24 * 60) return format.format(-Math.floor(minutes / 60), 'hour');
+  return format.format(-Math.floor(minutes / (24 * 60)), 'day');
+}
 
 export function addDays(date: string, days: number): string {
   const d = parse(date);

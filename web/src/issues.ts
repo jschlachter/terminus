@@ -1,4 +1,5 @@
 import type { Issue } from './api';
+import { addDays } from './dates';
 
 // Which issues the list shows, and in what order. Dates are YYYY-MM-DD strings, so they compare as text.
 
@@ -44,6 +45,19 @@ export const sortByAttention = (issues: Issue[], today: string) =>
       newestFirst(b, a)
     );
   });
+
+/** Active issues that are overdue, critical or due within 3 days, so that Friday's include Monday's. */
+export function needsAttention(issues: Issue[], today: string) {
+  const soon = addDays(today, 3);
+  return sortByAttention(
+    issues.filter(issue => isActive(issue) && (issue.priority === 'critical' || (issue.dueDate !== undefined && issue.dueDate <= soon))),
+    today,
+  );
+}
+
+/** The 5 issues added or updated last, latest first. */
+export const recentlyChanged = (issues: Issue[]) =>
+  [...issues].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt) || b.id - a.id).slice(0, 5);
 
 /** Everyone with an issue, by name. Names that differ only in case are one person. */
 export const assigneesOf = (issues: Issue[]) =>
