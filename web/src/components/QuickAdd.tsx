@@ -9,7 +9,7 @@ import { priorities } from './IssueForm';
 import { MessageRegion, useMessage } from './Message';
 import { CancelButton, Modal } from './Modal';
 import { NameField } from './NameField';
-import { ErrorAlert } from './page';
+import { backTo, ErrorAlert } from './page';
 
 /** What has been typed in the quick add dialog. Blank fields are empty strings. */
 export interface IssueDraft {
@@ -63,7 +63,7 @@ export function QuickAdd({ draft, onChange }: { draft: IssueDraft; onChange: (dr
           onChange(emptyDraft);
           setOpen(false);
         }
-        messages.show(<>Issue saved: <Link to={`/issues/${issue.id}`} className="font-semibold underline">{issue.title}</Link></>);
+        messages.show(<>Issue saved: <Link to={`/issues/${issue.id}`} state={pathname === '/' ? backTo('/') : undefined} className="font-semibold underline">{issue.title}</Link></>);
       },
       onError: () => setOpen(true), // It may have been closed while saving.
       onSettled: () => {

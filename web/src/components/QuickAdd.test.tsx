@@ -86,6 +86,14 @@ test('Enter saves an open issue submitted today, closes the dialog and links to 
   expect(values()).toEqual(['', '', '', '']);
 });
 
+test('an issue added from Today links back there', async () => {
+  const { user } = setup();
+  await fill(user, 'Printer jam');
+  await user.type(field(/Title/), '{Enter}');
+  await user.click(await screen.findByRole('link', { name: 'Printer jam' }));
+  expect((await screen.findByRole('link', { name: 'Back to today' })).getAttribute('href')).toBe('/');
+});
+
 test('save and add another keeps priority and assignee, and announces the save in the dialog', async () => {
   const { user, saved } = setup();
   await fill(user, 'Printer jam');

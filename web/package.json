@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "test": "vitest run",
+    "test": "TZ=Asia/Tokyo vitest run",
     "generate:api": "cd .. && go run ./cmd/terminus openapi > web/openapi.json && cd web && pnpm dlx --package typescript@5 --package openapi-typescript@7.13.0 openapi-typescript openapi.json -o src/api-types.ts"
   },
   "dependencies": {
