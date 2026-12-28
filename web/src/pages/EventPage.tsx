@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { type Event, eventQuery, isMissing, useDelete } from '../api';
 import { DeleteDialog } from '../components/DeleteDialog';
@@ -46,7 +47,12 @@ function EventDetail({ event }: { event: Event }) {
           title={event.title}
           pending={deletion.isPending}
           error={deletion.error}
-          onConfirm={() => deletion.mutate(undefined, { onSuccess: () => navigate(back.to) })}
+          onConfirm={() => deletion.mutate(undefined, {
+            onSuccess: () => {
+              flushSync(() => setEditing(false)); // An open edit form would warn about unsaved changes.
+              navigate(back.to);
+            },
+          })}
           onClose={() => {
             setDeleting(false);
             deletion.reset();

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Issue, IssueUpdate } from '../api';
 import { setMyName } from '../myName';
@@ -45,9 +45,7 @@ function setup() {
   const queryClient = new QueryClient();
   render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/issues/1']}>
-        <Routes><Route path="/issues/:id" element={<IssuePage />} /></Routes>
-      </MemoryRouter>
+      <RouterProvider router={createMemoryRouter([{ path: '/issues/:id', element: <IssuePage /> }], { initialEntries: ['/issues/1'] })} />
     </QueryClientProvider>,
   );
   return { user: userEvent.setup(), refresh: () => act(() => queryClient.invalidateQueries()) };

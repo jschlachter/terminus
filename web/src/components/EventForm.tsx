@@ -20,7 +20,7 @@ export function EventForm({ event: latest, onSaved, onCancel }: {
   const accent = event ? 'amber' : 'indigo';
   const { ring } = accents[accent];
 
-  const onSubmit = (data: FormData) => {
+  const onSubmit = (data: FormData, allowLeaving: () => void) => {
     const input: EventInput = {
       title: optional(data, 'title') ?? '',
       date: optional(data, 'date') ?? '',
@@ -31,7 +31,12 @@ export function EventForm({ event: latest, onSaved, onCancel }: {
       description: optional(data, 'description'),
       body: optional(data, 'body'),
     };
-    save.mutate(event ? { ...input, updatedAt: event.updatedAt } : input, { onSuccess: onSaved });
+    save.mutate(event ? { ...input, updatedAt: event.updatedAt } : input, {
+      onSuccess: saved => {
+        allowLeaving();
+        onSaved(saved);
+      },
+    });
   };
 
   const conflict = isConflict(save.error);
