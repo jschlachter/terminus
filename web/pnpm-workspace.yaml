@@ -1,2 +1,6 @@
 allowBuilds:
   esbuild: true
+overrides:
+  # The plugin requires exactly 6.0.10, which has CVE-2026-104844 and CVE-2026-144684.
+  # Remove this once it requires 6.1.6 or later.
+  "@tailwindcss/typography>postcss-selector-parser": ^6.1.6
