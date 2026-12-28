@@ -1,16 +1,19 @@
 import { useId, useRef, useState } from 'react';
+import { suggest } from '../issues';
 import { type Accent, accents } from './fields';
 
 export function TagInput({ id, tags, onChange, suggestions, accent }: {
   id: string;
   tags: string[];
   onChange: (tags: string[]) => void;
+  /** Known tags, most used first. */
   suggestions: string[];
   accent: Accent;
 }) {
   const [text, setText] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
+  const present = tags.map(tag => tag.toLowerCase());
   const color = accents[accent];
 
   /** Adds each comma-separated tag that isn't blank or already there. */
@@ -44,6 +47,9 @@ export function TagInput({ id, tags, onChange, suggestions, accent }: {
         type="text"
         list={listId}
         autoComplete="off"
+        // A correction looks like choosing a suggestion.
+        autoCorrect="off"
+        spellCheck={false}
         placeholder={tags.length === 0 ? 'Add a tag…' : ''}
         className="flex-1 min-w-25 bg-transparent outline-none text-gray-100 placeholder-gray-600 text-sm py-0.5"
         value={text}
@@ -69,7 +75,7 @@ export function TagInput({ id, tags, onChange, suggestions, accent }: {
         }}
       />
       <datalist id={listId}>
-        {suggestions.filter(tag => !tags.includes(tag)).map(tag => <option key={tag} value={tag} />)}
+        {suggest(suggestions.filter(tag => !present.includes(tag.toLowerCase())), text).map(tag => <option key={tag} value={tag} />)}
       </datalist>
     </div>
   );

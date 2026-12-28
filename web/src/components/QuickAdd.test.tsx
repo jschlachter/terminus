@@ -172,3 +172,20 @@ test('more details starts the reporter with the remembered name, which can be ch
   await user.click(screen.getByRole('button', { name: 'Submit Issue' }));
   await waitFor(() => expect(saved).toMatchObject([{ title: 'Printer jam', reporter: 'Ana Ruiz' }]));
 });
+
+test('an untouched reporter follows a name changed from the header, and a cleared one stays blank', async () => {
+  setMyName('Sam Lee');
+  const { user } = setup('/issues/new');
+  const reporter = await screen.findByLabelText<HTMLInputElement>('Reporter');
+  const rename = async (name: string) => {
+    await user.click(screen.getByRole('button', { name: /^Your name/ }));
+    const input = screen.getByRole('combobox', { name: 'Your name' });
+    await user.clear(input);
+    await user.type(input, `${name}{Enter}`);
+  };
+  await rename('Ana Ruiz');
+  expect(reporter.value).toBe('Ana Ruiz');
+  await user.clear(reporter);
+  await rename('Kim Park');
+  expect(reporter.value).toBe('');
+});

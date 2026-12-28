@@ -20,6 +20,7 @@ People set their name once per browser. After that, new issues have a reporter w
 
 ### 2. Fill in Reporter
 - [x] **Change:** start Reporter with the name in the new issue form, where it can be edited. Editing an existing issue never fills it in.
+- Until someone edits it, Reporter follows a name changed from the header.
 - In quick add, save the name as the reporter and show "Reported by <name>" in the dialog, so it isn't a surprise. Without a name, quick add works as it does today. "More details" carries on to the form, where the reporter can be changed.
 - **Verify:** tests cover quick add with and without a name, the new issue form, and editing an issue that has no reporter.
 
@@ -30,7 +31,8 @@ People set their name once per browser. After that, new issues have a reporter w
 
 ### 4. Suggest names and tags in the full form
 - [x] **Change:** in `web/src/components/IssueForm.tsx`, suggest known names for Reporter and Assignee, and known tags in `TagInput`, leaving out tags already added. Use `<datalist>`, as quick add does. Choosing a tag adds it right away, without a second Enter.
-- **Verify:** extend the tag input tests to cover adding a suggested tag. In a browser, confirm that choosing a suggestion works with both mouse and keyboard.
+- Everywhere tags or names are suggested, including quick add, the assignee on the issue page and the name dialog, show at most 5: those starting with the typed text, then those containing it, most used first within each group. With nothing typed, show the 5 most used. The assignee filter on the issue list still lists everyone.
+- **Verify:** extend the tag input tests to cover adding a suggested tag, and test the limit and order. In a browser, confirm that choosing a suggestion works with both mouse and keyboard.
 
 ### 5. Final check
 - [x] **Change:** mention the remembered name and "My issues" in the README's feature list, and say that the name is not a login.

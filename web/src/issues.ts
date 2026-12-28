@@ -45,16 +45,30 @@ export const sortByAttention = (issues: Issue[], today: string) =>
     );
   });
 
-/** The names in order. Names that differ only in case are one person. */
-const uniqueNames = (names: (string | undefined)[]) =>
-  [...new Map(names.flatMap(name => (name ? [[name.toLowerCase(), name]] : []))).values()]
+/** Everyone with an issue, by name. Names that differ only in case are one person. */
+export const assigneesOf = (issues: Issue[]) =>
+  [...new Map(issues.flatMap(({ assignee }) => (assignee ? [[assignee.toLowerCase(), assignee]] : []))).values()]
     .sort((a, b) => a.localeCompare(b));
 
-/** Everyone with an issue, by name. */
-export const assigneesOf = (issues: Issue[]) => uniqueNames(issues.map(issue => issue.assignee));
+/** The distinct values, most used first, then alphabetically. Those that differ only in case are one. */
+function byUse(values: (string | undefined)[]) {
+  const uses = new Map<string, { value: string; count: number }>();
+  for (const value of values) {
+    if (value) uses.set(value.toLowerCase(), { value, count: (uses.get(value.toLowerCase())?.count ?? 0) + 1 });
+  }
+  return [...uses.values()].sort((a, b) => b.count - a.count || a.value.localeCompare(b.value)).map(({ value }) => value);
+}
 
-/** Everyone who has reported or been assigned an issue, by name. */
-export const peopleOf = (issues: Issue[]) => uniqueNames(issues.flatMap(issue => [issue.reporter, issue.assignee]));
+/** Everyone who has reported or been assigned an issue, most used first. */
+export const namesOf = (issues: Issue[]) => byUse(issues.flatMap(issue => [issue.reporter, issue.assignee]));
 
-export const tagsOf = (issues: Issue[]) =>
-  [...new Set(issues.flatMap(issue => issue.tags ?? []))].sort((a, b) => a.localeCompare(b));
+/** Every tag, most used first. */
+export const tagsOf = (issues: Issue[]) => byUse(issues.flatMap(issue => issue.tags ?? []));
+
+/** Up to 5 known values that match the text: those that start with it, then those that contain it. */
+export function suggest(known: string[], text: string) {
+  const typed = text.toLowerCase();
+  const matches = known.filter(value => value.toLowerCase().includes(typed));
+  const starts = (value: string) => value.toLowerCase().startsWith(typed);
+  return [...matches.filter(starts), ...matches.filter(value => !starts(value))].slice(0, 5);
+}

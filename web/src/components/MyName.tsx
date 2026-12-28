@@ -1,11 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
-import { useId, useState } from 'react';
-import { issuesQuery } from '../api';
-import { peopleOf } from '../issues';
+import { useState } from 'react';
 import { setMyName, useMyName } from '../myName';
-import { accents, InputField, optional } from './fields';
+import { accents, optional } from './fields';
 import { Icon } from './Icon';
 import { CancelButton, Modal } from './Modal';
+import { NameField } from './NameField';
 
 /** The header's button that shows, sets and changes the remembered name. */
 export function MyNameButton() {
@@ -31,8 +29,6 @@ export function MyNameButton() {
 /** Asks for the name to remember. onSaved gets the new name, or undefined if it was removed. */
 export function MyNameDialog({ onSaved, onClose }: { onSaved?: (name?: string) => void; onClose: () => void }) {
   const name = useMyName();
-  const { data: issues = [] } = useQuery(issuesQuery);
-  const listId = useId();
   return (
     <Modal label="Your name" width="max-w-sm" onClose={onClose}>
       <form
@@ -45,10 +41,7 @@ export function MyNameDialog({ onSaved, onClose }: { onSaved?: (name?: string) =
           onSaved?.(saved);
         }}
       >
-        <InputField name="name" label="Your name" ring={accents.rose.ring} defaultValue={name} list={listId} autoComplete="off" placeholder="Name or email" />
-        <datalist id={listId}>
-          {peopleOf(issues).map(person => <option key={person} value={person} />)}
-        </datalist>
+        <NameField name="name" label="Your name" ring={accents.rose.ring} defaultValue={name} />
         <p className="mt-2 mb-6 text-sm text-gray-400">
           Your name is saved in this browser only, to fill in Reporter and find your issues, and isn’t a login.
         </p>

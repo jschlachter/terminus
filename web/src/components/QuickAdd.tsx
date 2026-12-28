@@ -1,7 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
-import { type Ref, useEffect, useId, useRef, useState } from 'react';
+import { type Ref, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { type IssueInput, issuesQuery, useSaveIssue } from '../api';
+import { type IssueInput, useSaveIssue } from '../api';
 import { today } from '../dates';
 import { useMyName } from '../myName';
 import { accents, fieldErrors, InputField, SelectField } from './fields';
@@ -9,6 +8,7 @@ import { Icon, Spinner } from './Icon';
 import { priorities } from './IssueForm';
 import { MessageRegion, useMessage } from './Message';
 import { CancelButton, Modal } from './Modal';
+import { NameField } from './NameField';
 import { ErrorAlert } from './page';
 
 /** What has been typed in the quick add dialog. Blank fields are empty strings. */
@@ -120,9 +120,6 @@ function QuickAddDialog({ draft, reporter, titleRef, pending, error, onChange, o
   onMoreDetails: () => void;
   onClose: () => void;
 }) {
-  const { data: issues = [] } = useQuery(issuesQuery);
-  const assignees = [...new Set(issues.flatMap(issue => issue.assignee ?? []))].sort();
-  const assigneesId = useId();
   const errors = fieldErrors(error);
   const { ring } = accents.rose;
 
@@ -150,12 +147,9 @@ function QuickAddDialog({ draft, reporter, titleRef, pending, error, onChange, o
           <InputField {...field('title')} label="Title" required ref={titleRef} autoComplete="off" />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <SelectField {...field('priority')} label="Priority" options={priorities} />
-            <InputField {...field('assignee')} label="Assignee" list={assigneesId} autoComplete="off" placeholder="Name or email" />
+            <NameField {...field('assignee')} label="Assignee" />
           </div>
           <InputField {...field('dueDate')} label="Due date" type="date" />
-          <datalist id={assigneesId}>
-            {assignees.map(name => <option key={name} value={name} />)}
-          </datalist>
           {reporter && <p className="text-sm text-gray-400 wrap-anywhere">Reported by {reporter}</p>}
           {error && <ErrorAlert message={Object.keys(errors).length > 0 ? 'Not saved. Check the highlighted fields.' : error.message} />}
           <MessageRegion />

@@ -1,11 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { type Issue, issuesQuery, usePatchIssue } from '../api';
-import { assigneesOf } from '../issues';
+import { type Issue, usePatchIssue } from '../api';
 import { issuePriorities, issueStatuses } from '../styles';
 import { priorities, statuses } from './IssueForm';
 import { Menu } from './Menu';
+import { NameList } from './NameField';
 
 // Controls that change one field of an issue in place.
 
@@ -71,8 +70,8 @@ export function AssigneeEditor({ issue }: { issue: Issue }) {
   const button = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
-  const { data: issues = [] } = useQuery({ ...issuesQuery, enabled: editing });
   const current = issue.assignee ?? '';
+  const [text, setText] = useState(current);
 
   const close = () => {
     const focused = document.activeElement === input.current;
@@ -89,6 +88,7 @@ export function AssigneeEditor({ issue }: { issue: Issue }) {
         aria-label={`Assignee: ${current || 'Unassigned'}`}
         onClick={() => {
           patch.reset();
+          setText(current);
           setEditing(true);
         }}
         className={`text-left text-sm wrap-anywhere underline decoration-dotted decoration-gray-500 underline-offset-4 hover:text-white ${current ? 'text-gray-200' : 'text-gray-400'}`}
@@ -117,6 +117,7 @@ export function AssigneeEditor({ issue }: { issue: Issue }) {
         placeholder="Name or email"
         defaultValue={current}
         readOnly={patch.isPending}
+        onChange={e => setText(e.target.value)}
         onFocus={e => e.target.select()}
         onKeyDown={e => {
           if (e.key === 'Escape' && !patch.isPending) close();
@@ -127,9 +128,7 @@ export function AssigneeEditor({ issue }: { issue: Issue }) {
         }}
         className="w-full bg-gray-950 border border-gray-700 rounded-lg px-2 py-1 text-sm text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent read-only:opacity-50"
       />
-      <datalist id={listId}>
-        {assigneesOf(issues).map(name => <option key={name} value={name} />)}
-      </datalist>
+      <NameList id={listId} text={text} />
       <SaveError field="Assignee" error={patch.error} />
     </form>
   );

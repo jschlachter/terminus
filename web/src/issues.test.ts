@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Issue } from './api';
-import { filterIssues, isOverdue, sortByAttention } from './issues';
+import { filterIssues, isOverdue, namesOf, sortByAttention, suggest, tagsOf } from './issues';
 
 const today = '2026-07-15';
 
@@ -51,4 +51,26 @@ test('every search word must match, in any searched field but not the body', () 
   ];
   expect(ids(filterIssues(issues, { search: ' LOGIN  sarah auth #1 ' }))).toEqual([1]);
   expect(ids(filterIssues(issues, { search: 'login' }))).toEqual([1, 2]);
+});
+
+test('at most 5 values are suggested, best match first and then most used', () => {
+  const issues = [
+    issue(1, { tags: ['api', 'rapid', 'export', 'vpn', 'smtp', 'ui'] }),
+    issue(2, { tags: ['rapid', 'export', 'vpn', 'API docs', 'capital'] }),
+    issue(3, { tags: ['rapid', 'export', 'API docs', 'apiary', 'therapist'] }),
+    issue(4, { tags: ['rapid'] }),
+  ];
+  const known = tagsOf(issues);
+  expect(suggest(known, '')).toEqual(['rapid', 'export', 'API docs', 'vpn', 'api']);
+  expect(suggest(known, 'Api')).toEqual(['API docs', 'api', 'apiary', 'rapid', 'capital']);
+});
+
+test('names count uses as reporter and assignee, ignoring case', () => {
+  const issues = [
+    issue(1, { reporter: 'Ana', assignee: 'Dev Team' }),
+    issue(2, { reporter: 'Sam' }),
+    issue(3, { reporter: 'dev team', assignee: 'Sam' }),
+    issue(4, { assignee: 'Sam' }),
+  ];
+  expect(namesOf(issues)).toEqual(['Sam', 'dev team', 'Ana']);
 });

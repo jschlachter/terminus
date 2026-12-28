@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { isConflict, type Issue, type IssueInput, issuesQuery, useSaveIssue } from '../api';
 import { today } from '../dates';
-import { peopleOf, tagsOf } from '../issues';
+import { tagsOf } from '../issues';
 import { useMyName } from '../myName';
 import { issueCategories } from '../styles';
 import { accents, BodyField, Divider, Field, fieldErrors, FormCard, InputField, optional, SelectField, TextAreaField } from './fields';
+import { NameField } from './NameField';
 import { ConflictAlert } from './page';
 import type { IssueDraft } from './QuickAdd';
 import { TagInput } from './TagInput';
@@ -30,7 +31,6 @@ export function IssueForm({ issue: latest, initial, onSaved, onCancel }: {
   const save = useSaveIssue(issue?.id);
   const [tags, setTags] = useState(issue?.tags ?? []);
   const tagsId = useId();
-  const peopleId = useId();
   const myName = useMyName();
   const { data: issues = [] } = useQuery(issuesQuery);
   const values = issue ?? initial;
@@ -82,11 +82,8 @@ export function IssueForm({ issue: latest, initial, onSaved, onCancel }: {
         <SelectField name="category" label="Category" ring={ring} error={errors.category} defaultValue={issue?.category} options={categories} />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <InputField name="reporter" label="Reporter" ring={ring} error={errors.reporter} defaultValue={issue ? issue.reporter : myName} list={peopleId} autoComplete="off" placeholder="Name or email" />
-        <InputField name="assignee" label="Assignee" ring={ring} error={errors.assignee} defaultValue={values?.assignee} list={peopleId} autoComplete="off" placeholder="Name or email" />
-        <datalist id={peopleId}>
-          {peopleOf(issues).map(name => <option key={name} value={name} />)}
-        </datalist>
+        <NameField name="reporter" label="Reporter" ring={ring} error={errors.reporter} defaultValue={issue ? issue.reporter : myName} />
+        <NameField name="assignee" label="Assignee" ring={ring} error={errors.assignee} defaultValue={values?.assignee} />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <InputField name="dueDate" label="Due date" type="date" ring={ring} error={errors.dueDate} defaultValue={values?.dueDate} />
