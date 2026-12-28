@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Issue, IssueUpdate } from '../api';
+import { setMyName } from '../myName';
 import { IssuePage } from '../pages/IssuePage';
 
 const original: Issue = {
@@ -23,7 +24,8 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = () => {};
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
-  vi.stubGlobal('fetch', async (_path: string, init: RequestInit) => {
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    if (path === '/api/issues') return Response.json([stored]);
     if (init.method !== 'PUT') return Response.json(stored);
     const update: IssueUpdate = JSON.parse(init.body as string);
     sent.push(update);
@@ -35,6 +37,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -84,4 +87,15 @@ test('resolving after a conflict keeps the typed text and builds on the latest v
   expect(stored).toMatchObject({
     status: 'resolved', assignee: 'Dev', body: 'Better steps\n\n## Resolution\n\nRestarted it.',
   });
+});
+
+test('editing an issue without a reporter does not fill in the remembered name', async () => {
+  setMyName('Sam Lee');
+  const { user } = setup();
+  await user.click(await screen.findByRole('button', { name: 'Edit' }));
+  expect(screen.getByLabelText<HTMLInputElement>('Reporter').value).toBe('');
+  await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await screen.findByRole('button', { name: 'Edit' });
+  expect(sent).toHaveLength(1);
+  expect(sent[0].reporter).toBeUndefined();
 });

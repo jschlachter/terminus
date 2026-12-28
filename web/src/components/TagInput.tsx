@@ -1,14 +1,19 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { suggest } from '../issues';
 import { type Accent, accents } from './fields';
 
-export function TagInput({ id, tags, onChange, accent }: {
+export function TagInput({ id, tags, onChange, suggestions, accent }: {
   id: string;
   tags: string[];
   onChange: (tags: string[]) => void;
+  /** Known tags, most used first. */
+  suggestions: string[];
   accent: Accent;
 }) {
   const [text, setText] = useState('');
   const input = useRef<HTMLInputElement>(null);
+  const listId = useId();
+  const present = tags.map(tag => tag.toLowerCase());
   const color = accents[accent];
 
   /** Adds each comma-separated tag that isn't blank or already there. */
@@ -40,11 +45,21 @@ export function TagInput({ id, tags, onChange, accent }: {
         ref={input}
         id={id}
         type="text"
+        list={listId}
         autoComplete="off"
+        // A correction looks like choosing a suggestion.
+        autoCorrect="off"
+        spellCheck={false}
         placeholder={tags.length === 0 ? 'Add a tag…' : ''}
         className="flex-1 min-w-25 bg-transparent outline-none text-gray-100 placeholder-gray-600 text-sm py-0.5"
         value={text}
-        onChange={e => setText(e.target.value)}
+        onChange={e => {
+          // Choosing a suggestion adds it. Unlike typing, that sends no input type, or this one in some browsers.
+          const { inputType } = e.nativeEvent as InputEvent;
+          const chosen = !inputType || inputType === 'insertReplacementText';
+          if (chosen && suggestions.includes(e.target.value)) add(e.target.value);
+          else setText(e.target.value);
+        }}
         onKeyDown={e => {
           if (e.key === ',' || e.key === 'Enter') {
             e.preventDefault();
@@ -59,6 +74,9 @@ export function TagInput({ id, tags, onChange, accent }: {
           add(e.clipboardData.getData('text'));
         }}
       />
+      <datalist id={listId}>
+        {suggest(suggestions.filter(tag => !present.includes(tag.toLowerCase())), text).map(tag => <option key={tag} value={tag} />)}
+      </datalist>
     </div>
   );
 }

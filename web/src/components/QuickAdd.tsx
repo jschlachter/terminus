@@ -1,13 +1,14 @@
-import { useQuery } from '@tanstack/react-query';
-import { type Ref, useEffect, useId, useRef, useState } from 'react';
+import { type Ref, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { type IssueInput, issuesQuery, useSaveIssue } from '../api';
+import { type IssueInput, useSaveIssue } from '../api';
 import { today } from '../dates';
+import { useMyName } from '../myName';
 import { accents, fieldErrors, InputField, SelectField } from './fields';
 import { Icon, Spinner } from './Icon';
 import { priorities } from './IssueForm';
 import { MessageRegion, useMessage } from './Message';
 import { CancelButton, Modal } from './Modal';
+import { NameField } from './NameField';
 import { ErrorAlert } from './page';
 
 /** What has been typed in the quick add dialog. Blank fields are empty strings. */
@@ -25,6 +26,7 @@ export function QuickAdd({ draft, onChange }: { draft: IssueDraft; onChange: (dr
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const messages = useMessage();
+  const reporter = useMyName();
   const [open, setOpen] = useState(false);
   // Kept here and not in the dialog, so that a save still finishes if the dialog is closed.
   const save = useSaveIssue();
@@ -46,6 +48,7 @@ export function QuickAdd({ draft, onChange }: { draft: IssueDraft; onChange: (dr
       date: today(),
       status: 'open',
       priority: (draft.priority || undefined) as IssueInput['priority'],
+      reporter,
       assignee: draft.assignee.trim() || undefined,
       dueDate: draft.dueDate || undefined,
     };
@@ -86,6 +89,7 @@ export function QuickAdd({ draft, onChange }: { draft: IssueDraft; onChange: (dr
       {open && (
         <QuickAddDialog
           draft={draft}
+          reporter={reporter}
           titleRef={title}
           pending={save.isPending}
           error={save.error}
@@ -105,8 +109,9 @@ export function QuickAdd({ draft, onChange }: { draft: IssueDraft; onChange: (dr
   );
 }
 
-function QuickAddDialog({ draft, titleRef, pending, error, onChange, onSubmit, onMoreDetails, onClose }: {
+function QuickAddDialog({ draft, reporter, titleRef, pending, error, onChange, onSubmit, onMoreDetails, onClose }: {
   draft: IssueDraft;
+  reporter?: string;
   titleRef: Ref<HTMLInputElement>;
   pending: boolean;
   error: Error | null;
@@ -115,9 +120,6 @@ function QuickAddDialog({ draft, titleRef, pending, error, onChange, onSubmit, o
   onMoreDetails: () => void;
   onClose: () => void;
 }) {
-  const { data: issues = [] } = useQuery(issuesQuery);
-  const assignees = [...new Set(issues.flatMap(issue => issue.assignee ?? []))].sort();
-  const assigneesId = useId();
   const errors = fieldErrors(error);
   const { ring } = accents.rose;
 
@@ -145,12 +147,10 @@ function QuickAddDialog({ draft, titleRef, pending, error, onChange, onSubmit, o
           <InputField {...field('title')} label="Title" required ref={titleRef} autoComplete="off" />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <SelectField {...field('priority')} label="Priority" options={priorities} />
-            <InputField {...field('assignee')} label="Assignee" list={assigneesId} autoComplete="off" placeholder="Name or email" />
+            <NameField {...field('assignee')} label="Assignee" />
           </div>
           <InputField {...field('dueDate')} label="Due date" type="date" />
-          <datalist id={assigneesId}>
-            {assignees.map(name => <option key={name} value={name} />)}
-          </datalist>
+          {reporter && <p className="text-sm text-gray-400 wrap-anywhere">Reported by {reporter}</p>}
           {error && <ErrorAlert message={Object.keys(errors).length > 0 ? 'Not saved. Check the highlighted fields.' : error.message} />}
           <MessageRegion />
           <div className="flex flex-wrap items-center justify-end gap-3 pt-1">

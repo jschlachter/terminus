@@ -5,11 +5,13 @@ import { Link, useLocation, useNavigationType, useSearchParams } from 'react-rou
 import { type Issue, issuesQuery } from '../api';
 import { Icon } from '../components/Icon';
 import { useMessage } from '../components/Message';
+import { MyNameDialog } from '../components/MyName';
 import { LoadStatus } from '../components/page';
 import { StatusMenu } from '../components/QuickEdit';
 import { ResolveDialog } from '../components/ResolveDialog';
 import { formatDate, today } from '../dates';
 import { assigneesOf, filterIssues, type IssueFilters, isOverdue, sortByAttention, sortNewest } from '../issues';
+import { useMyName } from '../myName';
 import { issueCategories, issuePriorities } from '../styles';
 
 const statusOptions = {
@@ -33,6 +35,9 @@ export function IssueListPage() {
   // The dialog is here and not in the row, which a refresh can remove while someone is typing.
   const [resolving, setResolving] = useState<Issue>();
 
+  const myName = useMyName();
+  const [naming, setNaming] = useState(false);
+
   const status = params.get('status') ?? '';
   const search = params.get('q') ?? '';
   const filters: IssueFilters = {
@@ -40,6 +45,7 @@ export function IssueListPage() {
     assignee: params.get('assignee') ?? undefined,
     search,
   };
+  const mine = myName !== undefined && filters.assignee?.toLowerCase() === myName.toLowerCase();
   const newest = params.get('sort') === 'newest';
   const filtered = filters.status !== undefined || filters.assignee !== undefined || search.trim() !== '';
 
@@ -123,7 +129,7 @@ export function IssueListPage() {
           placeholder="Search issues"
           defaultValue={search}
           onChange={e => update({ q: e.target.value.trim() ? e.target.value : undefined }, true)}
-          className={`${controlClass} grow min-w-0 placeholder-gray-400 scheme-dark`}
+          className={`${controlClass} col-span-2 grow min-w-0 placeholder-gray-400 scheme-dark`}
         />
         <Select label="Status" value={filters.status ?? ''} onChange={value => update({ status: value || undefined })}>
           {Object.entries(statusOptions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -137,6 +143,14 @@ export function IssueListPage() {
           <option value="">Attention first</option>
           <option value="newest">Newest first</option>
         </Select>
+        <button
+          type="button"
+          aria-pressed={mine}
+          onClick={() => (myName ? update({ assignee: mine ? undefined : myName }) : setNaming(true))}
+          className="shrink-0 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-300 hover:bg-gray-800 aria-pressed:bg-rose-500/20 aria-pressed:border-rose-500/40 aria-pressed:text-rose-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 transition-colors"
+        >
+          My issues
+        </button>
       </div>
 
       <div className="flex items-center justify-between gap-4 min-h-10 text-sm text-gray-400">
@@ -169,6 +183,9 @@ export function IssueListPage() {
         </ul>
       )}
 
+      {naming && (
+        <MyNameDialog onSaved={name => name && update({ assignee: name })} onClose={() => setNaming(false)} />
+      )}
       {resolving && (
         <ResolveDialog
           issue={issues?.find(issue => issue.id === resolving.id) ?? resolving}
