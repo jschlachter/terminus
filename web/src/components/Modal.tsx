@@ -30,14 +30,14 @@ export function Modal({ label, width, onClose, children }: { label?: string; wid
   );
 }
 
-export function CancelButton({ onClick }: { onClick: () => void }) {
+export function CancelButton({ onClick, children = 'Cancel' }: { onClick: () => void; children?: ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
       className="px-4 py-2 text-sm rounded-lg border border-gray-700 text-gray-300 hover:bg-gray-800 transition-colors"
     >
-      Cancel
+      {children}
     </button>
   );
 }

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Event } from '../api';
 import { EventPage } from '../pages/EventPage';
@@ -31,9 +31,7 @@ test('an edit is refused, and kept, when the event changed while the form was op
   const queryClient = new QueryClient();
   render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/events/1']}>
-        <Routes><Route path="/events/:id" element={<EventPage />} /></Routes>
-      </MemoryRouter>
+      <RouterProvider router={createMemoryRouter([{ path: '/events/:id', element: <EventPage /> }], { initialEntries: ['/events/1'] })} />
     </QueryClientProvider>,
   );
   const user = userEvent.setup();

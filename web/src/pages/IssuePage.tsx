@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { type Issue, isMissing, issueQuery, useDelete } from '../api';
 import { CopyLinkButton } from '../components/CopyLinkButton';
@@ -57,7 +58,12 @@ function IssueDetail({ issue }: { issue: Issue }) {
           title={issue.title}
           pending={deletion.isPending}
           error={deletion.error}
-          onConfirm={() => deletion.mutate(undefined, { onSuccess: () => navigate(back.to) })}
+          onConfirm={() => deletion.mutate(undefined, {
+            onSuccess: () => {
+              flushSync(() => setEditing(false)); // An open edit form would warn about unsaved changes.
+              navigate(back.to);
+            },
+          })}
           onClose={() => {
             setDialog(undefined);
             deletion.reset();

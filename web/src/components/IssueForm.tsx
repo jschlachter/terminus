@@ -38,7 +38,7 @@ export function IssueForm({ issue: latest, initial, onSaved, onCancel }: {
   const accent = issue ? 'amber' : 'rose';
   const { ring } = accents[accent];
 
-  const onSubmit = (data: FormData) => {
+  const onSubmit = (data: FormData, allowLeaving: () => void) => {
     const input: IssueInput = {
       title: optional(data, 'title') ?? '',
       date: optional(data, 'date') ?? '',
@@ -56,7 +56,12 @@ export function IssueForm({ issue: latest, initial, onSaved, onCancel }: {
       resolvedBy: issue?.resolvedBy,
       resolutionType: issue?.resolutionType,
     };
-    save.mutate(issue ? { ...input, updatedAt: issue.updatedAt } : input, { onSuccess: onSaved });
+    save.mutate(issue ? { ...input, updatedAt: issue.updatedAt } : input, {
+      onSuccess: saved => {
+        allowLeaving();
+        onSaved(saved);
+      },
+    });
   };
 
   const conflict = isConflict(save.error);
@@ -68,6 +73,7 @@ export function IssueForm({ issue: latest, initial, onSaved, onCancel }: {
       submitLabel={issue ? 'Save Changes' : save.isPending ? 'Submitting…' : 'Submit Issue'}
       pending={save.isPending}
       error={conflict ? null : save.error}
+      changed={String(tags) !== String(issue?.tags ?? [])}
       onSubmit={onSubmit}
       onCancel={onCancel}
     >

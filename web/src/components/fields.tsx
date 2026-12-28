@@ -1,7 +1,8 @@
-import { type ComponentProps, type ReactNode, useId } from 'react';
+import { type ComponentProps, type ReactNode, useId, useRef } from 'react';
 import { ApiError } from '../api';
 import { Icon, Spinner } from './Icon';
 import { ErrorAlert } from './page';
+import { UnsavedGuard } from './UnsavedGuard';
 
 // Form building blocks. Inputs are uncontrolled: values are read with FormData
 // on submit, and stay as typed if the save fails.
@@ -139,28 +140,41 @@ export function BodyField({ label, ...props }: { label: string; ring: string; pl
 export const fieldErrors = (error: Error | null): Record<string, string> =>
   error instanceof ApiError ? error.fields : {};
 
-/** The card around the event and issue forms, with the alert, accent bar and buttons. */
-export function FormCard({ accent, editing, submitLabel, pending, error, onSubmit, onCancel, children }: {
+/** The card around the event and issue forms, with the alert, accent bar and buttons. Warns before unsaved changes are lost. */
+export function FormCard({ accent, editing, submitLabel, pending, error, changed = false, onSubmit, onCancel, children }: {
   accent: Accent;
   /** Heading shown when editing an existing item. */
   editing?: string;
   submitLabel: string;
   pending: boolean;
   error: Error | null;
-  onSubmit: (data: FormData) => void;
+  /** Whether something changed that sends no change event, such as removing a tag. */
+  changed?: boolean;
+  /** Call allowLeaving once saved, before going to another page. */
+  onSubmit: (data: FormData, allowLeaving: () => void) => void;
   onCancel: () => void;
   children: ReactNode;
 }) {
   const color = accents[accent];
+  // Refs, as leaving can follow in the same event, before a render.
+  const edited = useRef(false);
+  const mayLeave = useRef(false);
+  const allowLeaving = () => {
+    mayLeave.current = true;
+  };
   const hasFieldErrors = Object.keys(fieldErrors(error)).length > 0;
   return (
     <>
+      <UnsavedGuard isUnsaved={() => !mayLeave.current && (edited.current || changed)} />
       {error && <ErrorAlert message={hasFieldErrors ? 'Not saved. Check the highlighted fields.' : error.message} />}
       <form
         className="rounded-2xl border border-gray-800 bg-gray-900/50 overflow-hidden shadow-xl"
+        onChange={() => {
+          edited.current = true;
+        }}
         onSubmit={e => {
           e.preventDefault();
-          onSubmit(new FormData(e.currentTarget));
+          onSubmit(new FormData(e.currentTarget), allowLeaving);
         }}
       >
         <div className={`h-1 w-full ${color.bar}`} />
@@ -175,7 +189,14 @@ export function FormCard({ accent, editing, submitLabel, pending, error, onSubmi
           )}
           {children}
           <div className="flex items-center justify-between pt-2">
-            <button type="button" onClick={onCancel} className="text-sm text-gray-500 hover:text-gray-300 transition-colors">
+            <button
+              type="button"
+              onClick={() => {
+                allowLeaving();
+                onCancel();
+              }}
+              className="text-sm text-gray-500 hover:text-gray-300 transition-colors"
+            >
               Cancel
             </button>
             <button
