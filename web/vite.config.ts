@@ -8,5 +8,12 @@ export default defineConfig({
     // The API compares Origin with Host, so pass the original Host through.
     proxy: { '/api': { target: 'http://localhost:4321', changeOrigin: false } },
   },
-  test: { environment: 'jsdom' },
+  test: {
+    environment: 'jsdom',
+    coverage: {
+      // Count files that no test imports, too.
+      include: ['src/**/*.{ts,tsx}'],
+      reporter: ['text', 'html', 'json-summary'],
+    },
+  },
 });

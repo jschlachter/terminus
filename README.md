@@ -68,6 +68,15 @@ cd web && pnpm test
 
 Each Go database test creates and drops its own database on that server. Without `TEST_DATABASE_URL` those tests are skipped.
 
+### Continuous integration
+
+- **CI** runs on pull requests and on `main`. It tests and builds the frontend and the Go binary, and puts code coverage in the run summary, with full HTML reports in the `coverage` artifact.
+- **Image** runs when a GitHub release is published. It runs CI on that commit first, then builds the container image and scans it with [Trivy](https://trivy.dev/), failing on high or critical vulnerabilities that have a fix. It also lists those found in each base image, without failing. If the scan passes, it publishes the image to `ghcr.io/jschlachter/terminus`, and attests its build provenance. Release tags must be semantic versions: `v1.2.3` is published as `1.2.3`, `1.2` and `latest`, and a pre-release such as `v1.2.3-rc.1` only as `1.2.3-rc.1`. To verify an image:
+
+  ```bash
+  gh attestation verify oci://ghcr.io/jschlachter/terminus:latest --repo jschlachter/terminus
+  ```
+
 ### Generated code
 
 Commit the results of both:
