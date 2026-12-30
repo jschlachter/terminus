@@ -8,6 +8,11 @@
 # written by `pnpm generate:api`
 /web/openapi.json
 
+# test coverage
+/coverage.out
+/coverage.html
+/web/coverage/
+
 # dependencies
 node_modules/
 
