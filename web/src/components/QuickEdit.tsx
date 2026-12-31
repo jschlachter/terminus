@@ -10,7 +10,7 @@ import { NameList } from './NameField';
 
 /** Why a change wasn't saved, on its own line at the end of a wrapping flex row. */
 function SaveError({ field, error }: { field: string; error: Error | null }) {
-  return error && <p role="alert" className="order-last basis-full text-xs text-red-300">{field} not saved. {error.message}</p>;
+  return error && <p role="alert" className="order-last basis-full text-xs text-red-ink">{field} not saved. {error.message}</p>;
 }
 
 /** The status badge, as a menu. Choosing Resolved calls onResolve instead of saving. */
@@ -55,7 +55,7 @@ export function PriorityMenu({ issue, className }: { issue: Issue; className: st
         options={{ ...priorities, '': 'None' }}
         pending={patch.isPending}
         onChoose={priority => patch.mutate({ priority })}
-        className={`${issue.priority ? issuePriorities[issue.priority] : 'border-dashed border-gray-600 text-gray-400'} ${className}`}
+        className={`${issue.priority ? issuePriorities[issue.priority] : 'border-dashed border-line-strong text-ink-muted'} ${className}`}
       >
         {issue.priority ? `${priorities[issue.priority]} priority` : 'No priority'}
       </Menu>
@@ -91,7 +91,7 @@ export function AssigneeEditor({ issue }: { issue: Issue }) {
           setText(current);
           setEditing(true);
         }}
-        className={`text-left text-sm wrap-anywhere underline decoration-dotted decoration-gray-500 underline-offset-4 hover:text-white ${current ? 'text-gray-200' : 'text-gray-400'}`}
+        className={`text-left text-sm wrap-anywhere underline decoration-dotted decoration-ink-muted underline-offset-4 hover:text-ink-strong ${current ? 'text-ink' : 'text-ink-muted'}`}
       >
         {current || 'Unassigned'}
       </button>
@@ -126,7 +126,7 @@ export function AssigneeEditor({ issue }: { issue: Issue }) {
         onBlur={e => {
           if (e.target.value.trim() === current) setEditing(false);
         }}
-        className="w-full bg-gray-950 border border-gray-700 rounded-lg px-2 py-1 text-sm text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent read-only:opacity-50"
+        className="w-full bg-page border border-line-strong rounded-lg px-2 py-1 text-sm text-ink placeholder-ink-muted focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent read-only:opacity-50"
       />
       <NameList id={listId} text={text} />
       <SaveError field="Assignee" error={patch.error} />

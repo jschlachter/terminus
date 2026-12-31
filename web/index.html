@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Terminus</title>
+    <script>
+      // Applies a saved theme before the first paint. Afterwards UserMenu keeps it up to date.
+      const theme = localStorage.getItem('terminus.theme');
+      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+    </script>
   </head>
   <body>
     <div id="root"></div>

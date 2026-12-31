@@ -31,7 +31,7 @@ const router = createBrowserRouter([
       { path: '/issues', element: <IssueListPage /> },
       { path: '/issues/new', element: <NewIssuePage /> },
       { path: '/issues/:id', element: <IssuePage /> },
-      { path: '*', element: <p className="text-sm text-gray-500">Page not found.</p> },
+      { path: '*', element: <p className="text-sm text-ink-muted">Page not found.</p> },
     ],
   },
 ]);

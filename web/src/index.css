@@ -1,9 +1,62 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
-/* Behind the translucent header, and past the ends of the page when overscrolling. */
+/* Components use these names instead of choosing colors by theme: see ADR 0006. */
+@theme {
+  --color-page: light-dark(var(--color-gray-50), var(--color-gray-950));
+  --color-surface: light-dark(var(--color-white), var(--color-gray-900));
+  --color-raised: light-dark(var(--color-gray-200), var(--color-gray-800));
+  --color-line: light-dark(var(--color-gray-200), var(--color-gray-800));
+  --color-line-strong: light-dark(var(--color-gray-300), var(--color-gray-700));
+  --color-ink-strong: light-dark(var(--color-gray-950), var(--color-white));
+  --color-ink: light-dark(var(--color-gray-800), var(--color-gray-200));
+  --color-ink-muted: light-dark(var(--color-gray-600), var(--color-gray-400));
+
+  --color-red-ink: light-dark(var(--color-red-800), var(--color-red-300));
+  --color-orange-ink: light-dark(var(--color-orange-800), var(--color-orange-300));
+  --color-amber-ink: light-dark(var(--color-amber-800), var(--color-amber-300));
+  --color-yellow-ink: light-dark(var(--color-yellow-800), var(--color-yellow-300));
+  --color-emerald-ink: light-dark(var(--color-emerald-800), var(--color-emerald-300));
+  --color-teal-ink: light-dark(var(--color-teal-800), var(--color-teal-300));
+  --color-cyan-ink: light-dark(var(--color-cyan-800), var(--color-cyan-300));
+  --color-blue-ink: light-dark(var(--color-blue-800), var(--color-blue-300));
+  --color-indigo-ink: light-dark(var(--color-indigo-800), var(--color-indigo-300));
+  --color-violet-ink: light-dark(var(--color-violet-800), var(--color-violet-300));
+  --color-rose-ink: light-dark(var(--color-rose-800), var(--color-rose-300));
+}
+
 @layer base {
-  body {
-    @apply bg-gray-950;
+  /* Follows the system setting, unless a theme is chosen in the header menu. */
+  :root {
+    color-scheme: light dark;
   }
+  [data-theme='light'] {
+    color-scheme: light;
+  }
+  [data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  /* Behind the translucent header, and past the ends of the page when overscrolling. */
+  body {
+    @apply bg-page;
+  }
+}
+
+/* Not in a layer, so that these replace the typography plugin's own colors. */
+.prose {
+  --tw-prose-body: var(--color-ink-muted);
+  --tw-prose-headings: var(--color-ink-strong);
+  --tw-prose-bold: var(--color-ink);
+  --tw-prose-counters: var(--color-ink-muted);
+  --tw-prose-bullets: var(--color-ink-muted);
+  --tw-prose-hr: var(--color-line);
+  --tw-prose-quotes: var(--color-ink);
+  --tw-prose-quote-borders: var(--color-line-strong);
+  --tw-prose-code: var(--color-emerald-ink);
+  --tw-prose-th-borders: var(--color-line-strong);
+  --tw-prose-td-borders: var(--color-line);
+  /* Code blocks are dark in both themes. */
+  --tw-prose-pre-code: var(--color-emerald-300);
+  --tw-prose-pre-bg: #24292e;
 }

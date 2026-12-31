@@ -73,7 +73,7 @@ function EventView({ event }: { event: Event }) {
   const style = event.category ? eventCategories[event.category] : noEventCategory;
   return (
     <>
-      <div className={`rounded-2xl border border-gray-800 bg-gray-900/50 overflow-hidden mb-10 shadow-xl ${style.glow}`}>
+      <div className="rounded-2xl border border-line bg-surface/50 overflow-hidden mb-10 shadow-xl">
         <div className={`h-1 w-full ${style.dot}`} />
         <div className="p-6 md:p-8">
           {event.category && (
@@ -82,26 +82,26 @@ function EventView({ event }: { event: Event }) {
               {event.category}
             </span>
           )}
-          <h1 className="text-3xl md:text-4xl font-bold text-white tracking-tight leading-tight mb-6">{event.title}</h1>
+          <h1 className="text-3xl md:text-4xl font-bold text-ink-strong tracking-tight leading-tight mb-6">{event.title}</h1>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <MetaItem icon="calendar" label="Date" accent={style.accent}>
-              <div className="text-sm text-gray-200">{formatLongDate(event.date)}</div>
+              <div className="text-sm text-ink">{formatLongDate(event.date)}</div>
             </MetaItem>
             <MetaItem icon="clock" label="Time" accent={style.accent}>
-              <div className="text-sm text-gray-200 tabular-nums">{event.startTime} – {event.endTime}</div>
+              <div className="text-sm text-ink tabular-nums">{event.startTime} – {event.endTime}</div>
             </MetaItem>
             {event.location && (
               <MetaItem icon="location" label="Location" accent={style.accent}>
-                <div className="text-sm text-gray-200">{event.location}</div>
+                <div className="text-sm text-ink">{event.location}</div>
               </MetaItem>
             )}
           </div>
           {event.description && (
-            <p className="mt-6 pt-6 border-t border-gray-800 text-gray-400 leading-relaxed">{event.description}</p>
+            <p className="mt-6 pt-6 border-t border-line text-ink-muted leading-relaxed">{event.description}</p>
           )}
         </div>
       </div>
-      {event.body && <Markdown body={event.body} linkClass="prose-a:text-indigo-400" />}
+      {event.body && <Markdown body={event.body} linkClass="prose-a:text-indigo-ink" />}
     </>
   );
 }

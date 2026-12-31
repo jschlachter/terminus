@@ -16,7 +16,7 @@ export function MyNameButton() {
         aria-label={name && `Your name: ${name}`}
         title={name}
         onClick={() => setOpen(true)}
-        className="min-w-0 inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-sm text-gray-400 hover:text-gray-200 hover:bg-gray-900 transition-colors"
+        className="min-w-0 inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-sm text-ink-muted hover:text-ink-strong hover:bg-raised/60 transition-colors"
       >
         <Icon name="person" className="w-4 h-4 shrink-0" />
         <span className="truncate max-w-48">{name ?? 'Set your name'}</span>
@@ -42,12 +42,12 @@ export function MyNameDialog({ onSaved, onClose }: { onSaved?: (name?: string) =
         }}
       >
         <NameField name="name" label="Your name" ring={accents.rose.ring} defaultValue={name} />
-        <p className="mt-2 mb-6 text-sm text-gray-400">
+        <p className="mt-2 mb-6 text-sm text-ink-muted">
           Your name is saved in this browser only, to fill in Reporter and find your issues, and isn’t a login.
         </p>
         <div className="flex justify-end gap-3">
           <CancelButton onClick={onClose} />
-          <button type="submit" className="px-4 py-2 text-sm rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold transition-colors">
+          <button type="submit" className="px-4 py-2 text-sm rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-semibold transition-colors">
             Save
           </button>
         </div>

@@ -26,7 +26,7 @@ export function TagInput({ id, tags, onChange, suggestions, accent }: {
   return (
     <div
       onClick={() => input.current?.focus()}
-      className={`flex flex-wrap items-center gap-1.5 min-h-10.5 bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 focus-within:ring-2 ${color.ringWithin} focus-within:border-transparent transition-colors cursor-text`}
+      className={`flex flex-wrap items-center gap-1.5 min-h-10.5 bg-page border border-line-strong rounded-lg px-3 py-2 focus-within:ring-2 ${color.ringWithin} focus-within:border-transparent transition-colors cursor-text`}
     >
       {tags.map(tag => (
         <span key={tag} className={`inline-flex items-center gap-1 border px-2 py-0.5 rounded-full text-xs font-medium ${color.pill}`}>
@@ -51,7 +51,7 @@ export function TagInput({ id, tags, onChange, suggestions, accent }: {
         autoCorrect="off"
         spellCheck={false}
         placeholder={tags.length === 0 ? 'Add a tag…' : ''}
-        className="flex-1 min-w-25 bg-transparent outline-none text-gray-100 placeholder-gray-600 text-sm py-0.5"
+        className="flex-1 min-w-25 bg-transparent outline-none text-ink placeholder-ink-muted text-sm py-0.5"
         value={text}
         onChange={e => {
           // Choosing a suggestion adds it. Unlike typing, that sends no input type, or this one in some browsers.

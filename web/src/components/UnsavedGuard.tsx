@@ -11,15 +11,15 @@ export function UnsavedGuard({ isUnsaved }: { isUnsaved: () => boolean }) {
   return (
     <Modal label="Leave without saving?" width="max-w-sm" onClose={blocker.reset}>
       <div className="p-6">
-        <h2 className="text-lg font-semibold text-white mb-2">Leave without saving?</h2>
-        <p className="text-sm text-gray-400 mb-6">Your changes have not been saved and will be lost.</p>
+        <h2 className="text-lg font-semibold text-ink-strong mb-2">Leave without saving?</h2>
+        <p className="text-sm text-ink-muted mb-6">Your changes have not been saved and will be lost.</p>
         <div className="flex justify-end gap-3">
           {/* First, so that it has focus when the dialog opens. */}
           <CancelButton onClick={blocker.reset}>Keep editing</CancelButton>
           <button
             type="button"
             onClick={blocker.proceed}
-            className="px-4 py-2 text-sm rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold transition-colors"
+            className="px-4 py-2 text-sm rounded-lg bg-red-700 hover:bg-red-800 text-white font-semibold transition-colors"
           >
             Leave without saving
           </button>

@@ -28,7 +28,7 @@ export function MessageProvider({ children }: { children: ReactNode }) {
  */
 export function MessageRegion({ className = '' }: { className?: string }) {
   const { current, dismiss } = useMessage();
-  const box = 'flex items-start gap-3 rounded-xl border border-emerald-500/40 bg-emerald-950 text-emerald-200 px-4 py-3 text-sm';
+  const box = 'flex items-start gap-3 rounded-xl border border-emerald-500/40 bg-surface text-emerald-ink px-4 py-3 text-sm';
   return (
     <div className={current && `${box} ${className}`}>
       {/* Always rendered, because only changes to an existing status are announced. */}
@@ -36,7 +36,7 @@ export function MessageRegion({ className = '' }: { className?: string }) {
         {current && <span key={current.id}>{current.content}</span>}
       </div>
       {current && (
-        <button type="button" aria-label="Dismiss message" onClick={dismiss} className="px-1 leading-5 text-emerald-300/70 hover:text-emerald-100">
+        <button type="button" aria-label="Dismiss message" onClick={dismiss} className="px-1 leading-5 text-emerald-ink hover:text-ink-strong">
           ×
         </button>
       )}

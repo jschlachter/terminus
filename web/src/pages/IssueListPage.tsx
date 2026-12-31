@@ -108,19 +108,19 @@ export function IssueListPage() {
     <>
       <div className="mb-6">
         <div className="flex items-center justify-between gap-2 mb-3">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-rose-400">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-rose-ink">
             <Icon name="alert" className="w-3.5 h-3.5" />
             Issues
           </span>
           <Link
             to="/issues/new"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-lg transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold bg-rose-700 hover:bg-rose-800 text-white px-3 py-1.5 rounded-lg transition-colors"
           >
             <Icon name="plus" className="w-3.5 h-3.5" />
             New Issue
           </Link>
         </div>
-        <h1 className="text-4xl font-bold tracking-tight text-white">Issue Tracker</h1>
+        <h1 className="text-4xl font-bold tracking-tight text-ink-strong">Issue Tracker</h1>
       </div>
 
       <div role="search" className="grid grid-cols-2 sm:flex gap-2">
@@ -131,7 +131,7 @@ export function IssueListPage() {
           placeholder="Search issues"
           defaultValue={search}
           onChange={e => update({ q: e.target.value.trim() ? e.target.value : undefined }, true)}
-          className={`${controlClass} col-span-2 grow min-w-0 placeholder-gray-400 scheme-dark`}
+          className={`${controlClass} col-span-2 grow min-w-0 placeholder-ink-muted`}
         />
         <Select label="Status" value={filters.status ?? ''} onChange={value => update({ status: value || undefined })}>
           {Object.entries(statusOptions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -149,16 +149,16 @@ export function IssueListPage() {
           type="button"
           aria-pressed={mine}
           onClick={() => (myName ? update({ assignee: mine ? undefined : myName }) : setNaming(true))}
-          className="shrink-0 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-300 hover:bg-gray-800 aria-pressed:bg-rose-500/20 aria-pressed:border-rose-500/40 aria-pressed:text-rose-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 transition-colors"
+          className="shrink-0 border border-line-strong rounded-lg px-3 py-2 text-sm text-ink hover:bg-raised aria-pressed:bg-rose-500/20 aria-pressed:border-rose-500/40 aria-pressed:text-rose-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 transition-colors"
         >
           My issues
         </button>
       </div>
 
-      <div className="flex items-center justify-between gap-4 min-h-10 text-sm text-gray-400">
+      <div className="flex items-center justify-between gap-4 min-h-10 text-sm text-ink-muted">
         <div role="status">
           {issues && issues.length > 0 && <p>Showing {shown.length} of {issues.length} issue{issues.length === 1 ? '' : 's'}</p>}
-          {issues && (error || isPaused) && <p className="text-amber-300">Couldn’t refresh. This list may be out of date.</p>}
+          {issues && (error || isPaused) && <p className="text-amber-ink">Couldn’t refresh. This list may be out of date.</p>}
         </div>
         {filtered && <button type="button" onClick={clear} className={`${linkClass} shrink-0`}>Clear filters</button>}
       </div>
@@ -203,9 +203,9 @@ export function IssueListPage() {
   );
 }
 
-const linkClass = 'text-sm text-rose-400 hover:text-rose-300 transition-colors';
+const linkClass = 'text-sm text-rose-ink hover:underline';
 const controlClass =
-  'bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent transition-colors';
+  'bg-page border border-line-strong rounded-lg px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent transition-colors';
 
 function Select({ label, value, onChange, children }: {
   label: string;
@@ -222,8 +222,8 @@ function Select({ label, value, onChange, children }: {
 
 function Empty({ message, children }: { message: string; children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-gray-800 bg-gray-900/30 px-8 py-16 text-center">
-      <p className="text-gray-400 text-sm mb-4">{message}</p>
+    <div className="rounded-2xl border border-dashed border-line bg-surface/30 px-8 py-16 text-center">
+      <p className="text-ink-muted text-sm mb-4">{message}</p>
       {children}
     </div>
   );

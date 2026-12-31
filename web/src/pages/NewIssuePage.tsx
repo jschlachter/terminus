@@ -16,13 +16,13 @@ export function NewIssuePage() {
       <div className="flex mb-8"><BackLink to="/issues">Back to issues</BackLink></div>
       <div className="mb-8">
         <div className="flex items-center gap-2 mb-3">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-rose-400">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-rose-ink">
             <Icon name="plus" className="w-3.5 h-3.5" />
             New Issue
           </span>
         </div>
-        <h1 className="text-4xl font-bold tracking-tight text-white">Submit an Issue</h1>
-        <p className="mt-2 text-sm text-gray-500">Describe the problem, request, or feedback below.</p>
+        <h1 className="text-4xl font-bold tracking-tight text-ink-strong">Submit an Issue</h1>
+        <p className="mt-2 text-sm text-ink-muted">Describe the problem, request, or feedback below.</p>
       </div>
       <IssueForm
         key={key} // "More details" can be used on this page too.

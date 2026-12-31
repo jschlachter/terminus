@@ -15,7 +15,7 @@ export function useBack(path: string, label: string) {
 
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-300 transition-colors group">
+    <Link to={to} className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink-strong transition-colors group">
       <Icon name="back" className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
       {children}
     </Link>
@@ -23,10 +23,10 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
 }
 
 const actionColors = {
-  gray: 'text-gray-400 hover:text-gray-200 border-gray-700 hover:border-gray-600 hover:bg-gray-800/60',
-  amber: 'text-amber-400 hover:text-amber-300 border-amber-500/30 hover:border-amber-500/60 hover:bg-amber-500/10',
-  emerald: 'text-emerald-400 hover:text-emerald-300 border-emerald-500/30 hover:border-emerald-500/60 hover:bg-emerald-500/10',
-  red: 'text-red-400 hover:text-red-300 border-red-500/30 hover:border-red-500/60 hover:bg-red-500/10',
+  gray: 'text-ink-muted hover:text-ink-strong border-line-strong hover:bg-raised/60',
+  amber: 'text-amber-ink border-amber-500/30 hover:border-amber-500/60 hover:bg-amber-500/10',
+  emerald: 'text-emerald-ink border-emerald-500/30 hover:border-emerald-500/60 hover:bg-emerald-500/10',
+  red: 'text-red-ink border-red-500/30 hover:border-red-500/60 hover:bg-red-500/10',
 };
 
 export function ActionButton({ icon, color, onClick, children }: {
@@ -48,7 +48,7 @@ export function ActionButton({ icon, color, onClick, children }: {
 }
 
 /** A labelled value with an icon, used in the detail cards. */
-export function MetaItem({ icon, label, accent, tile = 'bg-gray-800', children }: {
+export function MetaItem({ icon, label, accent, tile = 'bg-raised', children }: {
   icon: IconName;
   label: string;
   accent: string;
@@ -61,7 +61,7 @@ export function MetaItem({ icon, label, accent, tile = 'bg-gray-800', children }
         <Icon name={icon} className={`w-4 h-4 ${accent}`} />
       </div>
       <div>
-        <div className="text-xs text-gray-500 uppercase tracking-wider font-semibold mb-0.5">{label}</div>
+        <div className="text-xs text-ink-muted uppercase tracking-wider font-semibold mb-0.5">{label}</div>
         {children}
       </div>
     </div>
@@ -75,7 +75,7 @@ export function ErrorAlert({ message }: { message: ReactNode }) {
     void ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, []);
   return (
-    <div ref={ref} role="alert" className="scroll-mt-28 mb-6 rounded-xl border border-red-500/40 bg-red-500/10 text-red-300 px-5 py-4 text-sm font-medium">
+    <div ref={ref} role="alert" className="scroll-mt-28 mb-6 rounded-xl border border-red-500/40 bg-red-500/10 text-red-ink px-5 py-4 text-sm font-medium">
       {message}
     </div>
   );
@@ -88,7 +88,7 @@ export function ConflictAlert({ kind, href }: { kind: 'event' | 'issue'; href: s
       message={
         <>
           Not saved: this {kind} has changed since you started editing. Your text is still here. Open the{' '}
-          <a href={href} target="_blank" className="underline hover:text-red-200">latest version</a>{' '}
+          <a href={href} target="_blank" className="underline hover:text-ink-strong">latest version</a>{' '}
           in a new tab and make your changes there.
         </>
       }
@@ -98,5 +98,5 @@ export function ConflictAlert({ kind, href }: { kind: 'event' | 'issue'; href: s
 
 /** Shown in place of content that is loading or failed to load. */
 export function LoadStatus({ error }: { error: Error | null }) {
-  return error ? <ErrorAlert message={error.message} /> : <p className="text-sm text-gray-500">Loading…</p>;
+  return error ? <ErrorAlert message={error.message} /> : <p className="text-sm text-ink-muted">Loading…</p>;
 }
