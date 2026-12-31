@@ -1,8 +1,8 @@
 import { type Ref, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { type IssueInput, useSaveIssue } from '../api';
+import { type IssueInput, useMe, useSaveIssue } from '../api';
 import { today } from '../dates';
-import { useMyName } from '../myName';
+import { fullName } from '../me';
 import { accents, fieldErrors, InputField, SelectField } from './fields';
 import { Icon, Spinner } from './Icon';
 import { priorities } from './IssueForm';
@@ -26,7 +26,7 @@ export function QuickAdd({ draft, onChange }: { draft: IssueDraft; onChange: (dr
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const messages = useMessage();
-  const reporter = useMyName();
+  const reporter = fullName(useMe());
   const [open, setOpen] = useState(false);
   // Kept here and not in the dialog, so that a save still finishes if the dialog is closed.
   const save = useSaveIssue();
@@ -63,7 +63,7 @@ export function QuickAdd({ draft, onChange }: { draft: IssueDraft; onChange: (dr
           onChange(emptyDraft);
           setOpen(false);
         }
-        messages.show(<>Issue saved: <Link to={`/issues/${issue.id}`} state={pathname === '/' ? backTo('/') : undefined} className="font-semibold underline">{issue.title}</Link></>);
+        messages.show(<>Issue saved: <Link to={`/issues/${issue.id}`} state={pathname === '/today' ? backTo('/today') : undefined} className="font-semibold underline">{issue.title}</Link></>);
       },
       onError: () => setOpen(true), // It may have been closed while saving.
       onSettled: () => {
@@ -111,7 +111,7 @@ export function QuickAdd({ draft, onChange }: { draft: IssueDraft; onChange: (dr
 
 function QuickAddDialog({ draft, reporter, titleRef, pending, error, onChange, onSubmit, onMoreDetails, onClose }: {
   draft: IssueDraft;
-  reporter?: string;
+  reporter: string;
   titleRef: Ref<HTMLInputElement>;
   pending: boolean;
   error: Error | null;
@@ -150,7 +150,7 @@ function QuickAddDialog({ draft, reporter, titleRef, pending, error, onChange, o
             <NameField {...field('assignee')} label="Assignee" />
           </div>
           <InputField {...field('dueDate')} label="Due date" type="date" />
-          {reporter && <p className="text-sm text-ink-muted wrap-anywhere">Reported by {reporter}</p>}
+          <p className="text-sm text-ink-muted wrap-anywhere">Reported by {reporter}</p>
           {error && <ErrorAlert message={Object.keys(errors).length > 0 ? 'Not saved. Check the highlighted fields.' : error.message} />}
           <MessageRegion />
           <div className="flex flex-wrap items-center justify-end gap-3 pt-1">

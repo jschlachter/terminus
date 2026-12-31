@@ -1,4 +1,4 @@
-import { type QueryClient, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from './api-types';
 
 type Schemas = components['schemas'];
@@ -9,6 +9,11 @@ export type Issue = Schemas['Issue'];
 export type IssueInput = Schemas['IssueInput'];
 export type IssueUpdate = Schemas['IssueUpdate'];
 export type IssuePatch = Schemas['IssuePatch'];
+export type User = Schemas['User'];
+export type UserPatch = Schemas['UserPatch'];
+export type Registration = Schemas['Registration'];
+export type Credentials = Schemas['Credentials'];
+export type PasswordChange = Schemas['PasswordChange'];
 
 export class ApiError extends Error {
   status: number;
@@ -40,6 +45,79 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({})));
   return res.status === 204 ? (undefined as T) : res.json();
 }
+
+/** True when a request was refused because nobody is signed in. */
+export const isSignedOut = (error: Error | null) => error instanceof ApiError && error.status === 401;
+
+export const meQuery = queryOptions({
+  queryKey: ['me'],
+  queryFn: () => request<User>('GET', '/api/me'),
+});
+
+export function createQueryClient() {
+  // Asks again who is signed in, so that Layout notices when the session has ended.
+  const onError = (error: Error) => {
+    if (isSignedOut(error)) void client.invalidateQueries({ queryKey: meQuery.queryKey });
+  };
+  const client = new QueryClient({
+    queryCache: new QueryCache({
+      onError: (error, query) => {
+        if (query.queryKey[0] !== meQuery.queryKey[0]) onError(error);
+      },
+    }),
+    mutationCache: new MutationCache({ onError }),
+    defaultOptions: {
+      // An error response from the API won't change on a retry; a network error might.
+      queries: { retry: (failures, error) => !(error instanceof ApiError) && failures < 3 },
+    },
+  });
+  return client;
+}
+
+/** Whoever is signed in. Layout loads it, and shows pages only once it has. */
+export const useMe = () => useQuery({ ...meQuery, enabled: false }).data!;
+
+/** Creates an account or signs in to one. */
+function useStartSession<Input>(path: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Input) => request<User>('POST', path, input),
+    onSuccess: user => {
+      queryClient.setQueryData(meQuery.queryKey, user);
+    },
+  });
+}
+
+export const useRegister = () => useStartSession<Registration>('/api/auth/register');
+export const useLogin = () => useStartSession<Credentials>('/api/auth/login');
+
+/** Signs out, and forgets what was loaded so that the next person doesn't see it. */
+export function useLogout() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      request<void>('POST', '/api/auth/logout').catch((error: Error) => {
+        if (!isSignedOut(error)) throw error; // Otherwise the session had already ended.
+      }),
+    onSuccess: () => queryClient.removeQueries(),
+  });
+}
+
+/** Changes only the given parts of the profile and preferences. */
+export function usePatchMe() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    scope: { id: 'me' }, // One at a time, so that the last choice wins.
+    mutationFn: (patch: UserPatch) => request<User>('PATCH', '/api/me', patch),
+    onSuccess: async user => {
+      await queryClient.cancelQueries({ queryKey: meQuery.queryKey }); // A refresh may hold the old values.
+      queryClient.setQueryData(meQuery.queryKey, user);
+    },
+  });
+}
+
+export const useChangePassword = () =>
+  useMutation({ mutationFn: (change: PasswordChange) => request<void>('POST', '/api/me/password', change) });
 
 export const eventsQuery = (from: string, to: string) =>
   queryOptions({

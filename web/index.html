@@ -6,7 +6,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Terminus</title>
     <script>
-      // Applies a saved theme before the first paint. Afterwards UserMenu keeps it up to date.
+      // Applies a saved theme before the first paint. Afterwards theme.ts keeps it up to date.
       const theme = localStorage.getItem('terminus.theme');
       if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
     </script>

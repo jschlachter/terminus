@@ -26,7 +26,7 @@
 }
 
 @layer base {
-  /* Follows the system setting, unless a theme is chosen in the header menu. */
+  /* Follows the system setting, unless the account has a theme. */
   :root {
     color-scheme: light dark;
   }

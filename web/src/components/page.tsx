@@ -13,7 +13,7 @@ export const backTo = (path: string) => ({ back: path });
 /** Where a detail page goes back to: the page it was opened from, or else its usual one. */
 export function useBack(path: string, label: string) {
   const back: string = useLocation().state?.back ?? path;
-  if (back === '/') label = 'Back to today';
+  if (back === '/today') label = 'Back to today';
   if (back.startsWith('/calendar')) label = 'Back to calendar';
   return { to: back, children: label };
 }

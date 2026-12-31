@@ -17,9 +17,10 @@ import (
 )
 
 // New returns the complete Terminus HTTP handler. dist holds the built frontend.
-func New(conn db.DBTX, dist fs.FS) http.Handler {
+// Registering requires signupCode, unless it is empty.
+func New(conn db.DBTX, dist fs.FS, signupCode string) http.Handler {
 	mux := http.NewServeMux()
-	register(mux, db.New(conn))
+	register(mux, db.New(conn), signupCode)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusNotFound, "no such API endpoint")
 	})
@@ -34,17 +35,23 @@ func New(conn db.DBTX, dist fs.FS) http.Handler {
 
 // OpenAPI returns the OpenAPI document as JSON.
 func OpenAPI() ([]byte, error) {
-	return json.MarshalIndent(register(http.NewServeMux(), nil).OpenAPI(), "", "  ")
+	return json.MarshalIndent(register(http.NewServeMux(), nil, "").OpenAPI(), "", "  ")
 }
 
-func register(mux *http.ServeMux, q *db.Queries) huma.API {
+func register(mux *http.ServeMux, q *db.Queries, signupCode string) huma.API {
 	huma.DefaultArrayNullable = false
 
 	config := huma.DefaultConfig("Terminus API", "1.0.0")
-	config.Info.Description = "Events and issues for the Terminus team calendar and issue tracker. Event dates and times are in US Central (America/Chicago)."
+	config.Info.Description = "Events and issues for the Terminus team calendar and issue tracker. Event dates and times are in US Central (America/Chicago). Sign in first: apart from registering and signing in, every operation needs the session cookie."
 	config.Tags = []*huma.Tag{
+		{Name: "Accounts", Description: "Registering, signing in, and your own profile and preferences."},
 		{Name: "Events", Description: "Calendar events. Dates and times are in US Central (America/Chicago)."},
 		{Name: "Issues", Description: "Tracked problems and requests."},
+	}
+	// For every operation without a Security list of its own. requireSession enforces it.
+	config.Security = []map[string][]string{{"session": {}}}
+	config.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
+		"session": {Type: "apiKey", In: "cookie", Name: sessionCookie, Description: "Set by registering or signing in."},
 	}
 	config.DocsPath = "/api/docs"
 	config.DocsRenderer = huma.DocsRendererScalar
@@ -58,6 +65,10 @@ func register(mux *http.ServeMux, q *db.Queries) huma.API {
 	config.CreateHooks = nil // No $schema links in responses.
 
 	api := humago.New(mux, config)
+	a := &accounts{q: q, signupCode: signupCode}
+	api.UseMiddleware(a.requireSession(api))
+	registerAuth(api, a)
+	registerMe(api, a)
 	registerEvents(api, q)
 	registerIssues(api, q)
 	return api

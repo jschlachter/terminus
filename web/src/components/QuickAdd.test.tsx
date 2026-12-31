@@ -5,9 +5,9 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { IssueInput } from '../api';
 import { today } from '../dates';
-import { setMyName } from '../myName';
 import { IssuePage } from '../pages/IssuePage';
 import { NewIssuePage } from '../pages/NewIssuePage';
+import { sam } from '../testing';
 import { Layout } from './Layout';
 
 afterEach(() => {
@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 /** Opens the app at a path, with an API that stores issues and rejects a title of "bad". */
-function setup(path = '/', saveDelay = 0) {
+async function setup(path = '/today', saveDelay = 0) {
   const saved: IssueInput[] = [];
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     if (init?.method === 'POST') {
@@ -29,6 +29,7 @@ function setup(path = '/', saveDelay = 0) {
       saved.push(issue);
       return Response.json({ ...issue, id: saved.length });
     }
+    if (input === '/api/me') return Response.json(sam);
     const id = input.match(/^\/api\/issues\/(\d+)$/)?.[1];
     return Response.json(id ? { ...saved[Number(id) - 1], id: Number(id) } : []);
   });
@@ -42,7 +43,7 @@ function setup(path = '/', saveDelay = 0) {
     [{
       element: <Layout />,
       children: [
-        { path: '/', element: <p>Home</p> },
+        { path: '/today', element: <p>Home</p> },
         { path: '/issues/new', element: <NewIssuePage /> },
         { path: '/issues/:id', element: <IssuePage /> },
       ],
@@ -54,6 +55,7 @@ function setup(path = '/', saveDelay = 0) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  await screen.findByRole('navigation');
   return { user: userEvent.setup(), saved, router };
 }
 
@@ -71,15 +73,15 @@ async function fill(user: ReturnType<typeof userEvent.setup>, title: string) {
 }
 
 test('Enter saves an open issue submitted today, closes the dialog and links to the issue', async () => {
-  const { user, saved } = setup();
+  const { user, saved } = await setup();
   await fill(user, 'Printer jam');
-  expect(dialog().queryByText(/Reported by/)).toBeNull();
+  dialog().getByText('Reported by Sam Lee');
   await user.type(field(/Title/), '{Enter}');
   const link = await within(await screen.findByRole('status')).findByRole('link', { name: 'Printer jam' });
   expect(link.getAttribute('href')).toBe('/issues/1');
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(saved).toEqual([
-    { title: 'Printer jam', date: today(), status: 'open', priority: 'high', assignee: 'Dev Team', dueDate: '2026-08-01' },
+    { title: 'Printer jam', date: today(), status: 'open', priority: 'high', reporter: 'Sam Lee', assignee: 'Dev Team', dueDate: '2026-08-01' },
   ]);
 
   await user.click(openButton());
@@ -87,15 +89,15 @@ test('Enter saves an open issue submitted today, closes the dialog and links to 
 });
 
 test('an issue added from Today links back there', async () => {
-  const { user } = setup();
+  const { user } = await setup();
   await fill(user, 'Printer jam');
   await user.type(field(/Title/), '{Enter}');
   await user.click(await screen.findByRole('link', { name: 'Printer jam' }));
-  expect((await screen.findByRole('link', { name: 'Back to today' })).getAttribute('href')).toBe('/');
+  expect((await screen.findByRole('link', { name: 'Back to today' })).getAttribute('href')).toBe('/today');
 });
 
 test('save and add another keeps priority and assignee, and announces the save in the dialog', async () => {
-  const { user, saved } = setup();
+  const { user, saved } = await setup();
   await fill(user, 'Printer jam');
   const button = dialog().getByRole('button', { name: 'Save and add another' });
   // Both clicks land before the first save finishes.
@@ -108,7 +110,7 @@ test('save and add another keeps priority and assignee, and announces the save i
 });
 
 test('a draft survives closing the dialog and changing pages', async () => {
-  const { user, router } = setup();
+  const { user, router } = await setup();
   await fill(user, 'Printer jam');
   await user.click(dialog().getByRole('button', { name: 'Cancel' }));
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -118,7 +120,7 @@ test('a draft survives closing the dialog and changing pages', async () => {
 });
 
 test('a draft started while the last one is saving is kept', async () => {
-  const { user, saved } = setup('/', 300);
+  const { user, saved } = await setup('/today', 300);
   await user.click(openButton());
   await user.type(field(/Title/), 'Printer jam{Enter}');
   await user.click(dialog().getByRole('button', { name: 'Cancel' }));
@@ -131,7 +133,7 @@ test('a draft started while the last one is saving is kept', async () => {
 });
 
 test('more details carries the values to the full form, and saving there clears the draft for good', async () => {
-  const { user, saved, router } = setup('/issues/new');
+  const { user, saved, router } = await setup('/issues/new');
   await fill(user, 'Printer jam');
   await user.click(dialog().getByRole('button', { name: 'More details' }));
   await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>(/Title/).value).toBe('Printer jam'));
@@ -147,7 +149,7 @@ test('more details carries the values to the full form, and saving there clears 
 });
 
 test('an API error is shown beside its field and keeps what was typed, with the full form behind', async () => {
-  const { user, saved } = setup('/issues/new');
+  const { user, saved } = await setup('/issues/new');
   await fill(user, 'bad');
   await user.click(dialog().getByRole('button', { name: 'Save' }));
   const message = await dialog().findByText('Pick another title');
@@ -158,18 +160,8 @@ test('an API error is shown beside its field and keeps what was typed, with the 
   await waitFor(() => expect(saved.map(issue => issue.title)).toEqual(['badge reader']));
 });
 
-test('quick add shows and saves the remembered name as the reporter', async () => {
-  setMyName('Sam Lee');
-  const { user, saved } = setup();
-  await user.click(openButton());
-  dialog().getByText('Reported by Sam Lee');
-  await user.type(field(/Title/), 'Printer jam{Enter}');
-  await waitFor(() => expect(saved).toMatchObject([{ title: 'Printer jam', reporter: 'Sam Lee' }]));
-});
-
-test('more details starts the reporter with the remembered name, which can be changed', async () => {
-  setMyName('Sam Lee');
-  const { user, saved } = setup();
+test('more details starts the reporter with your name, which can be changed', async () => {
+  const { user, saved } = await setup();
   await user.click(openButton());
   await user.type(field(/Title/), 'Printer jam');
   await user.click(dialog().getByRole('button', { name: 'More details' }));
@@ -179,21 +171,4 @@ test('more details starts the reporter with the remembered name, which can be ch
   await user.type(reporter, 'Ana Ruiz');
   await user.click(screen.getByRole('button', { name: 'Submit Issue' }));
   await waitFor(() => expect(saved).toMatchObject([{ title: 'Printer jam', reporter: 'Ana Ruiz' }]));
-});
-
-test('an untouched reporter follows a name changed from the header, and a cleared one stays blank', async () => {
-  setMyName('Sam Lee');
-  const { user } = setup('/issues/new');
-  const reporter = await screen.findByLabelText<HTMLInputElement>('Reporter');
-  const rename = async (name: string) => {
-    await user.click(screen.getByRole('button', { name: /^Your name/ }));
-    const input = screen.getByRole('combobox', { name: 'Your name' });
-    await user.clear(input);
-    await user.type(input, `${name}{Enter}`);
-  };
-  await rename('Ana Ruiz');
-  expect(reporter.value).toBe('Ana Ruiz');
-  await user.clear(reporter);
-  await rename('Kim Park');
-  expect(reporter.value).toBe('');
 });

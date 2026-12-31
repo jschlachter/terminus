@@ -1,35 +1,27 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
-import { eventsQuery, type Issue, issuesQuery } from '../api';
+import { Link } from 'react-router';
+import { eventsQuery, type Issue, issuesQuery, useMe } from '../api';
 import { EventRow } from '../components/EventRow';
 import { Icon } from '../components/Icon';
 import { IssueRow, StatusBadge } from '../components/IssueRow';
 import { backTo, Nothing, PageTitle, Section } from '../components/page';
 import { formatDate, timeAgo, timeNow, today } from '../dates';
 import { needsAttention, recentlyChanged } from '../issues';
-import { useMyName } from '../myName';
+import { fullName } from '../me';
 
-const back = backTo('/');
+const back = backTo('/today');
 
 export function TodayPage() {
-  const [params] = useSearchParams();
-  const { search } = useLocation();
-  // The calendar used to be here, and links to its weeks may still be around.
-  if (params.has('date')) return <Navigate to={`/calendar${search}`} replace />;
-  return <Today />;
-}
-
-function Today() {
   const date = today();
   const now = timeNow();
-  const myName = useMyName();
+  const myName = fullName(useMe());
   // Render after every refresh, even one without changes, so that events end and the day changes on time.
   const events = useQuery({ ...eventsQuery(date, date), notifyOnChangeProps: 'all' });
   const issues = useQuery({ ...issuesQuery, notifyOnChangeProps: 'all' });
 
   const remaining = events.data?.filter(event => event.endTime > now);
   const attention = needsAttention(issues.data ?? [], date);
-  const isMine = (issue: Issue) => issue.assignee?.toLowerCase() === myName?.toLowerCase();
+  const isMine = (issue: Issue) => issue.assignee?.toLowerCase() === myName.toLowerCase();
 
   return (
     <>
@@ -45,7 +37,7 @@ function Today() {
       <Section title="Events" link={<Link to="/calendar" className={linkClass}>Calendar →</Link>} query={events}>
         {remaining?.length ? (
           <ul className="rounded-2xl border border-line overflow-hidden divide-y divide-line bg-surface/20">
-            {remaining.map(event => <EventRow key={event.id} event={event} started={event.startTime <= now} back="/" />)}
+            {remaining.map(event => <EventRow key={event.id} event={event} started={event.startTime <= now} back="/today" />)}
           </ul>
         ) : (
           <Nothing>{events.data?.length ? 'No more events today.' : 'No events today.'}</Nothing>
@@ -53,19 +45,13 @@ function Today() {
       </Section>
 
       <Section title="Needs attention" link={<Link to="/issues" className={linkClass}>All issues →</Link>} query={issues}>
-        {myName ? (
-          <>
-            <div className="flex items-baseline justify-between gap-4 mb-2">
-              <h3 className="text-sm font-semibold text-ink">Assigned to you</h3>
-              <Link to={`/issues?${new URLSearchParams({ assignee: myName })}`} className={linkClass}>All my issues →</Link>
-            </div>
-            <IssueRows issues={attention.filter(isMine)} today={date} />
-            <h3 className="text-sm font-semibold text-ink mt-5 mb-2">Everyone else</h3>
-            <IssueRows issues={attention.filter(issue => !isMine(issue))} today={date} />
-          </>
-        ) : (
-          <IssueRows issues={attention} today={date} />
-        )}
+        <div className="flex items-baseline justify-between gap-4 mb-2">
+          <h3 className="text-sm font-semibold text-ink">Assigned to you</h3>
+          <Link to={`/issues?${new URLSearchParams({ assignee: myName })}`} className={linkClass}>All my issues →</Link>
+        </div>
+        <IssueRows issues={attention.filter(isMine)} today={date} />
+        <h3 className="text-sm font-semibold text-ink mt-5 mb-2">Everyone else</h3>
+        <IssueRows issues={attention.filter(issue => !isMine(issue))} today={date} />
       </Section>
 
       <Section title="Recently changed" query={issues}>

@@ -2,17 +2,16 @@ import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useNavigationType, useSearchParams } from 'react-router';
-import { type Issue, issuesQuery } from '../api';
+import { type Issue, issuesQuery, useMe } from '../api';
 import { Icon } from '../components/Icon';
 import { IssueRow } from '../components/IssueRow';
 import { useMessage } from '../components/Message';
-import { MyNameDialog } from '../components/MyName';
 import { backTo, LoadStatus, PageTitle } from '../components/page';
 import { StatusMenu } from '../components/QuickEdit';
 import { ResolveDialog } from '../components/ResolveDialog';
 import { today } from '../dates';
 import { assigneesOf, filterIssues, type IssueFilters, sortByAttention, sortNewest } from '../issues';
-import { useMyName } from '../myName';
+import { fullName } from '../me';
 
 const statusOptions = {
   '': 'Active',
@@ -43,8 +42,7 @@ export function IssueListPage() {
   // The dialog is here and not in the row, which a refresh can remove while someone is typing.
   const [resolving, setResolving] = useState<Issue>();
 
-  const myName = useMyName();
-  const [naming, setNaming] = useState(false);
+  const myName = fullName(useMe());
 
   const back = backTo(params.size ? `/issues?${params}` : '/issues');
 
@@ -57,7 +55,7 @@ export function IssueListPage() {
     assignee: params.get('assignee') ?? undefined,
     search,
   };
-  const mine = myName !== undefined && filters.assignee?.toLowerCase() === myName.toLowerCase();
+  const mine = filters.assignee?.toLowerCase() === myName.toLowerCase();
   const newest = params.get('sort') === 'newest';
   const filtered =
     filters.status !== undefined || filters.priority !== undefined || filters.assignee !== undefined || search.trim() !== '';
@@ -164,7 +162,7 @@ export function IssueListPage() {
         <button
           type="button"
           aria-pressed={mine}
-          onClick={() => (myName ? update({ assignee: mine ? undefined : myName }) : setNaming(true))}
+          onClick={() => update({ assignee: mine ? undefined : myName })}
           className="col-span-2 shrink-0 border border-line-strong rounded-lg px-3 py-2 text-sm text-ink hover:bg-raised aria-pressed:bg-rose-500/20 aria-pressed:border-rose-500/40 aria-pressed:text-rose-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 transition-colors"
         >
           My issues
@@ -205,9 +203,6 @@ export function IssueListPage() {
         </ul>
       )}
 
-      {naming && (
-        <MyNameDialog onSaved={name => name && update({ assignee: name })} onClose={() => setNaming(false)} />
-      )}
       {resolving && (
         <ResolveDialog
           issue={issues?.find(issue => issue.id === resolving.id) ?? resolving}
