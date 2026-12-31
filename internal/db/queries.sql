@@ -56,3 +56,67 @@ DELETE FROM issues WHERE id = $1;
 
 -- name: HasContent :one
 SELECT (EXISTS (SELECT 1 FROM events) OR EXISTS (SELECT 1 FROM issues))::boolean AS has_content;
+
+-- name: CreateUser :one
+INSERT INTO users (username, email, first_name, last_name, password_hash, theme)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING *;
+
+-- name: GetUserByLogin :one
+-- A username has no @, so it can't match someone else's email address.
+SELECT * FROM users
+WHERE username = lower(sqlc.arg('login')) OR lower(email) = lower(sqlc.arg('login'));
+
+-- name: PatchUser :one
+UPDATE users
+SET email = COALESCE(sqlc.narg('email'), email),
+    first_name = COALESCE(sqlc.narg('first_name'), first_name),
+    last_name = COALESCE(sqlc.narg('last_name'), last_name),
+    theme = COALESCE(sqlc.narg('theme'), theme),
+    start_page = COALESCE(sqlc.narg('start_page'), start_page),
+    issue_view = COALESCE(sqlc.narg('issue_view'), issue_view),
+    updated_at = now()
+WHERE id = sqlc.arg('id')
+RETURNING *;
+
+-- name: ChangePassword :one
+-- Returns no row if the password is no longer the one that was checked. Ends the
+-- user's sessions, except the one that made the change.
+WITH changed AS (
+    UPDATE users SET password_hash = sqlc.arg('password_hash'), updated_at = now()
+    WHERE users.id = sqlc.arg('id') AND users.password_hash = sqlc.arg('checked_hash')
+    RETURNING users.id
+), ended AS (
+    DELETE FROM sessions USING changed
+    WHERE sessions.user_id = changed.id AND sessions.token_hash <> sqlc.arg('current_session')
+), kept AS (
+    UPDATE sessions SET password_hash = sqlc.arg('password_hash') FROM changed
+    WHERE sessions.user_id = changed.id AND sessions.token_hash = sqlc.arg('current_session')
+)
+SELECT id FROM changed;
+
+-- name: ResetPassword :one
+-- Ends all of the user's sessions.
+WITH changed AS (
+    UPDATE users SET password_hash = $1, updated_at = now() WHERE username = $2 RETURNING id
+), ended AS (
+    DELETE FROM sessions USING changed WHERE user_id = changed.id
+)
+SELECT id FROM changed;
+
+-- name: CreateSession :exec
+-- Also deletes everyone's expired sessions.
+WITH expired AS (
+    DELETE FROM sessions WHERE expires_at <= now()
+)
+INSERT INTO sessions (token_hash, user_id, password_hash, expires_at) VALUES ($1, $2, $3, $4);
+
+-- name: GetSessionUser :one
+-- Comparing the hashes also ends a session whose sign-in overlapped a password
+-- change, which the change is too early to delete.
+SELECT users.* FROM users
+JOIN sessions ON sessions.user_id = users.id AND sessions.password_hash = users.password_hash
+WHERE sessions.token_hash = $1 AND sessions.expires_at > now();
+
+-- name: DeleteSession :exec
+DELETE FROM sessions WHERE token_hash = $1;

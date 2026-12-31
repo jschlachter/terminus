@@ -3,15 +3,17 @@
 Terminus is a self-hosted team calendar and issue tracker. It is a React app served by a single Go binary, with its data in PostgreSQL.
 
 > [!WARNING]
-> Terminus has no login. Anyone who can reach it can read, change and delete everything, so keep it on a trusted network.
+> Terminus serves plain HTTP, so passwords and session cookies cross the network unencrypted. Keep it on a trusted network until it is behind an [HTTPS reverse proxy](#https). By default, anyone who can reach it can also create an account. Set a [`SIGNUP_CODE`](#settings) to limit that to your team.
 
 ## Features
 
-- **Today:** the home page shows what's left of today's events, the issues that need attention, with your own first, and what changed last.
+- **Accounts:** people create their own account and sign in with their username or email address. Reading or changing anything requires signing in, and everyone who is signed in can do the same things. A meter helps choose a strong password.
+- **Preferences:** each account has a theme, a start page, and a choice between everyone's issues and "My issues" for the issue list. They follow you to other browsers.
+- **Today:** a page that shows what's left of today's events, the issues that need attention, with your own first, and what changed last.
 - **Work-week calendar:** meetings, workshops, social events and deadlines grouped by day, with a week picker and the issues due that week.
 - **Issue tracker:** issues with status, priority, category, assignee, due date and tags, a quick way to add one from any page, and a dialog for recording how each was resolved. Status, priority and assignee can be changed without opening the form. The list shows what needs attention first, with search and filters you can bookmark and share.
-- **Remembered name:** set your name once per browser to fill in the reporter on new issues and see the ones assigned to you with "My issues". It is only a convenience, not a login.
-- **Light and dark themes:** the app follows your system setting, or pick one per browser in the header menu.
+- **Your name on issues:** new issues start with your name as the reporter, and "My issues" shows those assigned to your full name. Both fields are free text that anyone can edit.
+- **Light and dark themes:** the app follows your system setting, or pick one in the header menu.
 - **Markdown** in event and issue details.
 - **Documented HTTP API** with a page for trying it out.
 
@@ -59,6 +61,7 @@ go build ./cmd/terminus
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection string. Required. The standard `PG*` variables, such as `PGPASSWORD`, fill in anything it leaves out. |
 | `PORT` | Port to listen on. Defaults to 4321. |
+| `SIGNUP_CODE` | Code that people need to create an account. Without it, anyone who can reach Terminus can create one. |
 
 ### Tests
 
@@ -92,7 +95,7 @@ A running server documents its own API:
 - `/api/docs`: reference with a built-in request client. The page loads a script from unpkg.com, so viewing it needs internet access.
 - `/api/openapi.json` and `/api/openapi.yaml`: the OpenAPI 3.1 document. `terminus openapi` prints it without a server or database.
 
-The request client on `/api/docs` changes real data.
+Every operation except registering and signing in needs a session cookie. Sign in to the app first, and the request client on `/api/docs` uses the same session. It changes real data.
 
 ## Importing Markdown
 
@@ -131,6 +134,32 @@ The request client on `/api/docs` changes real data.
 
 Terminus is now on port 4321 on every network interface. To limit it to the host, for example behind a reverse proxy, change `PublishPort` in `terminus.container` to `127.0.0.1:4321:4321`. PostgreSQL is not published; only the app can reach it.
 
+To require a sign-up code, create a secret for it and uncomment the `SIGNUP_CODE` line in `terminus.container`:
+
+```bash
+printf '%s' 'your-code' | podman secret create terminus-signup-code -
+```
+
+### HTTPS
+
+Terminus doesn't serve HTTPS itself. **Until an HTTPS reverse proxy is in front of it, keep it on a trusted network**, as anyone who can watch the traffic can read passwords and take over sessions. The proxy must:
+
+- Serve the site over HTTPS.
+- Pass on the original `Host` header. Terminus refuses changes from a browser if it doesn't match the site's address.
+- Set `X-Forwarded-Proto` to `https`, so that browsers only send the session cookie over HTTPS.
+
+### Resetting a password
+
+Terminus can't send email. When someone forgets their password, run this on the server and give them the temporary password it prints:
+
+```bash
+podman exec terminus /terminus reset-password <username>
+```
+
+It also signs them out everywhere. They can choose a new password under "Profile and preferences".
+
+### Importing content
+
 To import content into a new deployment:
 
 ```bash
@@ -139,6 +168,8 @@ podman run --rm --network terminus -v ./content:/content:ro,z \
   -e DATABASE_URL=postgres://terminus@terminus-db:5432/terminus \
   localhost/terminus:latest import /content
 ```
+
+### Updating
 
 To update, rebuild the image and run `systemctl --user restart terminus.service`. New migrations run at startup, so take a backup first.
 

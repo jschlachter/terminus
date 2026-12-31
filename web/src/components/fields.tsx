@@ -139,19 +139,23 @@ export function BodyField({ label, ...props }: { label: string; ring: string; pl
 export const fieldErrors = (error: Error | null): Record<string, string> =>
   error instanceof ApiError ? error.fields : {};
 
-/** The card around the event and issue forms, with the alert, accent bar and buttons. Warns before unsaved changes are lost. */
-export function FormCard({ accent, editing, submitLabel, pending, error, changed = false, onSubmit, onCancel, children }: {
+/** The card around the larger forms, with the alert, accent bar and buttons. Warns before unsaved changes are lost. */
+export function FormCard({ accent, editing, submitLabel, cancelLabel = 'Cancel', pending, error, changed = false, guard = true, onSubmit, onCancel, children }: {
   accent: Accent;
   /** Heading shown when editing an existing item. */
   editing?: string;
   submitLabel: string;
+  cancelLabel?: string;
   pending: boolean;
   error: Error | null;
   /** Whether something changed that sends no change event, such as removing a tag. */
   changed?: boolean;
-  /** Call allowLeaving once saved, before going to another page. */
+  /** Whether to warn about unsaved changes. Only one form on a page can. */
+  guard?: boolean;
+  /** Call allowLeaving once saved, before going to another page. Later changes warn again. */
   onSubmit: (data: FormData, allowLeaving: () => void) => void;
-  onCancel: () => void;
+  /** Without this, there is no cancel button. */
+  onCancel?: () => void;
   children: ReactNode;
 }) {
   const color = accents[accent];
@@ -164,12 +168,13 @@ export function FormCard({ accent, editing, submitLabel, pending, error, changed
   const hasFieldErrors = Object.keys(fieldErrors(error)).length > 0;
   return (
     <>
-      <UnsavedGuard isUnsaved={() => !mayLeave.current && (edited.current || changed)} />
+      {guard && <UnsavedGuard isUnsaved={() => !mayLeave.current && (edited.current || changed)} />}
       {error && <ErrorAlert message={hasFieldErrors ? 'Not saved. Check the highlighted fields.' : error.message} />}
       <form
         className="rounded-2xl border border-line bg-surface/50 overflow-hidden shadow-xl"
         onChange={() => {
           edited.current = true;
+          mayLeave.current = false;
         }}
         onSubmit={e => {
           e.preventDefault();
@@ -188,20 +193,22 @@ export function FormCard({ accent, editing, submitLabel, pending, error, changed
           )}
           {children}
           <div className="flex items-center justify-between pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                allowLeaving();
-                onCancel();
-              }}
-              className="text-sm text-ink-muted hover:text-ink-strong transition-colors"
-            >
-              Cancel
-            </button>
+            {onCancel && (
+              <button
+                type="button"
+                onClick={() => {
+                  allowLeaving();
+                  onCancel();
+                }}
+                className="text-sm text-ink-muted hover:text-ink-strong transition-colors"
+              >
+                {cancelLabel}
+              </button>
+            )}
             <button
               type="submit"
               disabled={pending}
-              className={`inline-flex items-center gap-2 text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface disabled:opacity-50 disabled:cursor-not-allowed ${color.button}`}
+              className={`ml-auto inline-flex items-center gap-2 text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface disabled:opacity-50 disabled:cursor-not-allowed ${color.button}`}
             >
               {pending ? <Spinner /> : <Icon name="check" />}
               {submitLabel}

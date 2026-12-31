@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
-import { isConflict, type Issue, type IssueInput, issuesQuery, useSaveIssue } from '../api';
+import { isConflict, type Issue, type IssueInput, issuesQuery, useMe, useSaveIssue } from '../api';
 import { today } from '../dates';
 import { tagsOf } from '../issues';
-import { useMyName } from '../myName';
+import { fullName } from '../me';
 import { issueCategories } from '../styles';
 import { accents, BodyField, Divider, Field, fieldErrors, FormCard, InputField, optional, SelectField, TextAreaField } from './fields';
 import { NameField } from './NameField';
@@ -31,7 +31,7 @@ export function IssueForm({ issue: latest, initial, onSaved, onCancel }: {
   const save = useSaveIssue(issue?.id);
   const [tags, setTags] = useState(issue?.tags ?? []);
   const tagsId = useId();
-  const myName = useMyName();
+  const myName = fullName(useMe());
   const { data: issues = [] } = useQuery(issuesQuery);
   const values = issue ?? initial;
   const errors = fieldErrors(save.error);

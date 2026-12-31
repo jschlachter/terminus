@@ -58,7 +58,7 @@ func eventUpdateJSON(title, date, start, end string, updatedAt time.Time) string
 }
 
 func TestEventCRUD(t *testing.T) {
-	h := New(dbtest.New(t), testDist)
+	h := signedIn(t, dbtest.New(t))
 
 	if got := call[[]Event](t, h, "GET", "/api/events", "", 200); got == nil || len(got) != 0 {
 		t.Fatalf("empty list = %v, want []", got)
@@ -89,7 +89,7 @@ func TestEventCRUD(t *testing.T) {
 }
 
 func TestStaleEventUpdateIsRefused(t *testing.T) {
-	h := New(dbtest.New(t), testDist)
+	h := signedIn(t, dbtest.New(t))
 	created := call[Event](t, h, "POST", "/api/events", eventJSON("Original", "2026-07-16", "10:00", "11:00"), 201)
 	path := fmt.Sprintf("/api/events/%d", created.ID)
 
@@ -102,7 +102,7 @@ func TestStaleEventUpdateIsRefused(t *testing.T) {
 }
 
 func TestIssueCRUD(t *testing.T) {
-	h := New(dbtest.New(t), testDist)
+	h := signedIn(t, dbtest.New(t))
 
 	created := call[Issue](t, h, "POST", "/api/issues", `{"title":"Broken","date":"2026-07-18","status":"open","priority":"high","category":"app-problem","reporter":"Sam","assignee":"Dev","dueDate":"2026-07-22","tags":["auth"," api ",""],"description":"Short","body":"Long"}`, 201)
 	want := IssueInput{Title: "Broken", Date: "2026-07-18", Status: "open", Priority: "high", Category: "app-problem", Reporter: "Sam", Assignee: "Dev", DueDate: "2026-07-22", Tags: []string{"auth", "api"}, Description: "Short", Body: "Long"}
@@ -138,7 +138,7 @@ func TestIssueCRUD(t *testing.T) {
 }
 
 func TestPatchIssue(t *testing.T) {
-	h := New(dbtest.New(t), testDist)
+	h := signedIn(t, dbtest.New(t))
 	created := call[Issue](t, h, "POST", "/api/issues", `{"title":"Broken","date":"2026-07-18","status":"resolved","priority":"high","category":"app-problem","reporter":"Sam","assignee":"Dev","dueDate":"2026-07-22","tags":["auth"],"description":"Short","body":"Long","resolvedDate":"2026-07-20","resolvedBy":"Sam","resolutionType":"fixed"}`, 201)
 	path := fmt.Sprintf("/api/issues/%d", created.ID)
 
@@ -169,7 +169,7 @@ func TestPatchIssue(t *testing.T) {
 }
 
 func TestStaleIssueUpdateIsRefused(t *testing.T) {
-	h := New(dbtest.New(t), testDist)
+	h := signedIn(t, dbtest.New(t))
 	created := call[Issue](t, h, "POST", "/api/issues", `{"title":"Original","date":"2026-07-18","status":"open"}`, 201)
 	path := fmt.Sprintf("/api/issues/%d", created.ID)
 	put := func(title string, updatedAt time.Time, status int) {
@@ -196,7 +196,7 @@ func TestStaleIssueUpdateIsRefused(t *testing.T) {
 }
 
 func TestRejectedInput(t *testing.T) {
-	h := New(dbtest.New(t), testDist)
+	h := signedIn(t, dbtest.New(t))
 	tests := []struct{ name, path, body, location string }{
 		{"blank event title", "/api/events", eventJSON("  ", "2026-07-16", "10:00", "11:00"), "body.title"},
 		{"impossible event date", "/api/events", eventJSON("A", "2026-02-30", "10:00", "11:00"), "body.date"},
@@ -223,7 +223,7 @@ func TestRejectedInput(t *testing.T) {
 
 func TestEventTimesAreCentral(t *testing.T) {
 	pool := dbtest.New(t)
-	h := New(pool, testDist)
+	h := signedIn(t, pool)
 	for date, wantUTC := range map[string]string{
 		"2026-01-15": "2026-01-15T16:00:00Z", // CST, UTC-6
 		"2026-07-15": "2026-07-15T15:00:00Z", // CDT, UTC-5
@@ -243,7 +243,7 @@ func TestEventTimesAreCentral(t *testing.T) {
 }
 
 func TestListEventsRangeIsInclusive(t *testing.T) {
-	h := New(dbtest.New(t), testDist)
+	h := signedIn(t, dbtest.New(t))
 	for _, e := range [][3]string{
 		{"2026-07-12", "23:00", "23:59"},
 		{"2026-07-13", "00:00", "00:30"},
@@ -262,7 +262,7 @@ func TestListEventsRangeIsInclusive(t *testing.T) {
 }
 
 func TestCrossOriginWriteIsRefused(t *testing.T) {
-	h := New(dbtest.New(t), testDist)
+	h := signedIn(t, dbtest.New(t))
 	rec := send(h, "POST", "/api/events", eventJSON("A", "2026-07-16", "10:00", "11:00"), "Sec-Fetch-Site", "cross-site")
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("status %d, want 403", rec.Code)
@@ -273,7 +273,7 @@ func TestCrossOriginWriteIsRefused(t *testing.T) {
 }
 
 func TestUnknownPaths(t *testing.T) {
-	h := New(nil, testDist)
+	h := New(nil, testDist, "")
 	call[huma.ErrorModel](t, h, "GET", "/api/nope", "", 404)
 	for path, want := range map[string]string{"/": "Terminus", "/issues/7": "Terminus", "/assets/app.js": "console.log"} {
 		if rec := send(h, "GET", path, ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), want) {
@@ -283,7 +283,7 @@ func TestUnknownPaths(t *testing.T) {
 }
 
 func TestOperationsAreDocumented(t *testing.T) {
-	doc := register(http.NewServeMux(), nil).OpenAPI()
+	doc := register(http.NewServeMux(), nil, "").OpenAPI()
 	for path, item := range doc.Paths {
 		for _, op := range []*huma.Operation{item.Get, item.Post, item.Put, item.Delete, item.Patch} {
 			if op == nil {
@@ -299,7 +299,7 @@ func TestOperationsAreDocumented(t *testing.T) {
 			}
 		}
 	}
-	for _, name := range []string{"Event", "EventInput", "EventUpdate", "Issue", "IssueInput", "IssueUpdate", "IssuePatch"} {
+	for _, name := range []string{"Event", "EventInput", "EventUpdate", "Issue", "IssueInput", "IssueUpdate", "IssuePatch", "User", "UserPatch", "PasswordChange", "Registration", "Credentials"} {
 		schema := doc.Components.Schemas.Map()[name]
 		if schema == nil {
 			t.Fatalf("no schema %s", name)

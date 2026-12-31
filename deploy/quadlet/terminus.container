@@ -9,10 +9,12 @@ ContainerName=terminus
 Image=localhost/terminus:latest
 Pull=never
 Network=terminus.network
-# There is no login. Use 127.0.0.1:4321:4321 to keep it off the network.
+# This is plain HTTP. Use 127.0.0.1:4321:4321 behind an HTTPS reverse proxy on this host.
 PublishPort=4321:4321
 Environment=DATABASE_URL=postgres://terminus@terminus-db:5432/terminus
 Secret=terminus-db-password,type=env,target=PGPASSWORD
+# Requires a code to create an account. See the README for creating the secret.
+# Secret=terminus-signup-code,type=env,target=SIGNUP_CODE
 ReadOnly=true
 DropCapability=ALL
 NoNewPrivileges=true

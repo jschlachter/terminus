@@ -1,11 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Issue, IssueUpdate } from '../api';
-import { setMyName } from '../myName';
 import { IssuePage } from '../pages/IssuePage';
+import { signedInClient } from '../testing';
 
 const original: Issue = {
   id: 1, title: 'Broken', date: '2026-07-18', status: 'open', body: 'Steps',
@@ -42,7 +42,7 @@ afterEach(() => {
 });
 
 function setup() {
-  const queryClient = new QueryClient();
+  const queryClient = signedInClient();
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={createMemoryRouter([{ path: '/issues/:id', element: <IssuePage /> }], { initialEntries: ['/issues/1'] })} />
@@ -87,8 +87,7 @@ test('resolving after a conflict keeps the typed text and builds on the latest v
   });
 });
 
-test('editing an issue without a reporter does not fill in the remembered name', async () => {
-  setMyName('Sam Lee');
+test('editing an issue without a reporter does not fill in your name', async () => {
   const { user } = setup();
   await user.click(await screen.findByRole('button', { name: 'Edit' }));
   expect(screen.getByLabelText<HTMLInputElement>('Reporter').value).toBe('');

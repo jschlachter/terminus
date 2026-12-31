@@ -4,11 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Event, Issue } from '../api';
-import { setMyName } from '../myName';
 import { EventPage } from '../pages/EventPage';
 import { IssuePage } from '../pages/IssuePage';
 import { NewEventPage } from '../pages/NewEventPage';
 import { NewIssuePage } from '../pages/NewIssuePage';
+import { sam } from '../testing';
 import { Layout } from './Layout';
 
 const stamps = { createdAt: '2026-07-18T14:30:00Z', updatedAt: '2026-07-18T14:30:00.000001Z' };
@@ -26,6 +26,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
   vi.stubGlobal('fetch', async (path: string, { method, body }: RequestInit) => {
+    if (path === '/api/me') return Response.json(sam);
     const item = path.startsWith('/api/issues') ? issue : event;
     if (method === 'DELETE') return new Response(null, { status: 204 });
     if (method === 'GET') return Response.json(path.endsWith('/1') ? item : []);
@@ -46,7 +47,7 @@ async function setup(path: string) {
     [{
       element: <Layout />,
       children: [
-        { path: '/', element: <p>Home</p> },
+        { path: '/today', element: <p>Home</p> },
         { path: '/calendar', element: <p>Calendar page</p> },
         { path: '/issues', element: <p>Issue list</p> },
         { path: '/events/new', element: <NewEventPage /> },
@@ -55,13 +56,14 @@ async function setup(path: string) {
         { path: '/issues/:id', element: <IssuePage /> },
       ],
     }],
-    { initialEntries: ['/', path] },
+    { initialEntries: ['/today', path] },
   );
   render(
     <QueryClientProvider client={new QueryClient()}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  await screen.findByRole('navigation');
   const user = userEvent.setup();
   if (path.endsWith('/1')) await user.click(await screen.findByRole('button', { name: 'Edit' }));
   return { user, router };
@@ -105,10 +107,7 @@ test('going back warns, and leaving goes back', async () => {
 });
 
 test.each(['/issues/new', '/issues/1', '/events/new', '/events/1'])('an untouched %s does not warn', async path => {
-  setMyName('Sam Lee');
   const { user } = await setup(path);
-  // The untouched reporter follows the name.
-  act(() => setMyName('Ana Ruiz'));
   expect(tabIsGuarded()).toBe(false);
   await user.click(tab('Today'));
   await screen.findByText('Home');

@@ -4,6 +4,66 @@
  */
 
 export interface paths {
+    "/api/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in
+         * @description Starts a session of 30 days by setting the session cookie. After 5 wrong passwords in a row, the account can't sign in for a minute.
+         */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign out
+         * @description Ends this session and clears its cookie. Other sessions of the same user stay open.
+         */
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create an account
+         * @description Creates an account and signs in to it by setting the session cookie. If the server has a sign-up code, it is required.
+         */
+        post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -112,10 +172,66 @@ export interface paths {
         patch: operations["patch-issue"];
         trace?: never;
     };
+    "/api/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get your account
+         * @description Returns the profile and preferences of whoever is signed in.
+         */
+        get: operations["get-me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change your profile or preferences
+         * @description Changes only the given fields. The username can't be changed.
+         */
+        patch: operations["patch-me"];
+        trace?: never;
+    };
+    "/api/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change your password
+         * @description Changes the password and ends your other sessions. Wrong current passwords count toward the same limit as when signing in.
+         */
+        post: operations["change-password"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Credentials: {
+            /**
+             * @description Username or email address, in any case.
+             * @example sam-lee
+             */
+            login: string;
+            /**
+             * @description Password.
+             * @example copper lantern drifts north
+             */
+            password: string;
+        };
         ErrorDetail: {
             /** @description Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id' */
             location?: string;
@@ -614,6 +730,134 @@ export interface components {
              */
             updatedAt: string;
         };
+        PasswordChange: {
+            /**
+             * @description The password to replace.
+             * @example copper lantern drifts north
+             */
+            currentPassword: string;
+            /**
+             * @description The new password, from 12 to 128 characters.
+             * @example seven quiet otters paint
+             */
+            newPassword: string;
+        };
+        Registration: {
+            /**
+             * Format: email
+             * @description Email address, which also works for signing in.
+             * @example sam@example.com
+             */
+            email: string;
+            /**
+             * @description First name.
+             * @example Sam
+             */
+            firstName: string;
+            /**
+             * @description Last name.
+             * @example Lee
+             */
+            lastName: string;
+            /**
+             * @description Password, from 12 to 128 characters.
+             * @example copper lantern drifts north
+             */
+            password: string;
+            /**
+             * @description The team's sign-up code. Only needed if the server has one.
+             * @example blue-harbor
+             */
+            signupCode?: string;
+            /**
+             * @description Color theme to start with.
+             * @default system
+             * @example dark
+             * @enum {string}
+             */
+            theme: "system" | "light" | "dark";
+            /**
+             * @description Name to sign in with. Saved in lowercase, and can't be changed.
+             * @example sam-lee
+             */
+            username: string;
+        };
+        User: {
+            /**
+             * @description Email address. Nothing checks that it belongs to this person.
+             * @example sam@example.com
+             */
+            email: string;
+            /**
+             * @description First name.
+             * @example Sam
+             */
+            firstName: string;
+            /**
+             * @description Whether the issue list starts with everyone's issues or only this person's.
+             * @example mine
+             * @enum {string}
+             */
+            issueView: "all" | "mine";
+            /**
+             * @description Last name.
+             * @example Lee
+             */
+            lastName: string;
+            /**
+             * @description Page that the app opens with.
+             * @example today
+             * @enum {string}
+             */
+            startPage: "today" | "calendar" | "issues";
+            /**
+             * @description Color theme. System follows the device's setting.
+             * @example dark
+             * @enum {string}
+             */
+            theme: "system" | "light" | "dark";
+            /**
+             * @description Name to sign in with. It can't be changed.
+             * @example sam-lee
+             */
+            username: string;
+        };
+        UserPatch: {
+            /**
+             * Format: email
+             * @description Email address, which also works for signing in.
+             * @example sam@example.com
+             */
+            email?: string;
+            /**
+             * @description First name.
+             * @example Sam
+             */
+            firstName?: string;
+            /**
+             * @description Whether the issue list starts with everyone's issues or only this person's.
+             * @example mine
+             * @enum {string}
+             */
+            issueView?: "all" | "mine";
+            /**
+             * @description Last name.
+             * @example Lee
+             */
+            lastName?: string;
+            /**
+             * @description Page that the app opens with.
+             * @example today
+             * @enum {string}
+             */
+            startPage?: "today" | "calendar" | "issues";
+            /**
+             * @description Color theme. System follows the device's setting.
+             * @example dark
+             * @enum {string}
+             */
+            theme?: "system" | "light" | "dark";
+        };
     };
     responses: never;
     parameters: never;
@@ -623,6 +867,129 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Credentials"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Registration"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-events": {
         parameters: {
             query?: {
@@ -1110,6 +1477,117 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "patch-me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

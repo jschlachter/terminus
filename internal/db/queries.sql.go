@@ -12,6 +12,42 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const changePassword = `-- name: ChangePassword :one
+WITH changed AS (
+    UPDATE users SET password_hash = $1, updated_at = now()
+    WHERE users.id = $2 AND users.password_hash = $3
+    RETURNING users.id
+), ended AS (
+    DELETE FROM sessions USING changed
+    WHERE sessions.user_id = changed.id AND sessions.token_hash <> $4
+), kept AS (
+    UPDATE sessions SET password_hash = $1 FROM changed
+    WHERE sessions.user_id = changed.id AND sessions.token_hash = $4
+)
+SELECT id FROM changed
+`
+
+type ChangePasswordParams struct {
+	PasswordHash   string
+	ID             int64
+	CheckedHash    string
+	CurrentSession []byte
+}
+
+// Returns no row if the password is no longer the one that was checked. Ends the
+// user's sessions, except the one that made the change.
+func (q *Queries) ChangePassword(ctx context.Context, arg ChangePasswordParams) (int64, error) {
+	row := q.db.QueryRow(ctx, changePassword,
+		arg.PasswordHash,
+		arg.ID,
+		arg.CheckedHash,
+		arg.CurrentSession,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createEvent = `-- name: CreateEvent :one
 INSERT INTO events (title, starts_at, ends_at, location, category, description, body)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -118,6 +154,72 @@ func (q *Queries) CreateIssue(ctx context.Context, arg CreateIssueParams) (Issue
 	return i, err
 }
 
+const createSession = `-- name: CreateSession :exec
+WITH expired AS (
+    DELETE FROM sessions WHERE expires_at <= now()
+)
+INSERT INTO sessions (token_hash, user_id, password_hash, expires_at) VALUES ($1, $2, $3, $4)
+`
+
+type CreateSessionParams struct {
+	TokenHash    []byte
+	UserID       int64
+	PasswordHash string
+	ExpiresAt    time.Time
+}
+
+// Also deletes everyone's expired sessions.
+func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) error {
+	_, err := q.db.Exec(ctx, createSession,
+		arg.TokenHash,
+		arg.UserID,
+		arg.PasswordHash,
+		arg.ExpiresAt,
+	)
+	return err
+}
+
+const createUser = `-- name: CreateUser :one
+INSERT INTO users (username, email, first_name, last_name, password_hash, theme)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at
+`
+
+type CreateUserParams struct {
+	Username     string
+	Email        string
+	FirstName    string
+	LastName     string
+	PasswordHash string
+	Theme        string
+}
+
+func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, createUser,
+		arg.Username,
+		arg.Email,
+		arg.FirstName,
+		arg.LastName,
+		arg.PasswordHash,
+		arg.Theme,
+	)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.Email,
+		&i.FirstName,
+		&i.LastName,
+		&i.PasswordHash,
+		&i.Theme,
+		&i.StartPage,
+		&i.IssueView,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const deleteEvent = `-- name: DeleteEvent :execrows
 DELETE FROM events WHERE id = $1
 `
@@ -140,6 +242,15 @@ func (q *Queries) DeleteIssue(ctx context.Context, id int64) (int64, error) {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const deleteSession = `-- name: DeleteSession :exec
+DELETE FROM sessions WHERE token_hash = $1
+`
+
+func (q *Queries) DeleteSession(ctx context.Context, tokenHash []byte) error {
+	_, err := q.db.Exec(ctx, deleteSession, tokenHash)
+	return err
 }
 
 const getEvent = `-- name: GetEvent :one
@@ -187,6 +298,58 @@ func (q *Queries) GetIssue(ctx context.Context, id int64) (Issue, error) {
 		&i.ResolvedDate,
 		&i.ResolvedBy,
 		&i.ResolutionType,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getSessionUser = `-- name: GetSessionUser :one
+SELECT users.id, users.username, users.email, users.first_name, users.last_name, users.password_hash, users.theme, users.start_page, users.issue_view, users.created_at, users.updated_at FROM users
+JOIN sessions ON sessions.user_id = users.id AND sessions.password_hash = users.password_hash
+WHERE sessions.token_hash = $1 AND sessions.expires_at > now()
+`
+
+// Comparing the hashes also ends a session whose sign-in overlapped a password
+// change, which the change is too early to delete.
+func (q *Queries) GetSessionUser(ctx context.Context, tokenHash []byte) (User, error) {
+	row := q.db.QueryRow(ctx, getSessionUser, tokenHash)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.Email,
+		&i.FirstName,
+		&i.LastName,
+		&i.PasswordHash,
+		&i.Theme,
+		&i.StartPage,
+		&i.IssueView,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getUserByLogin = `-- name: GetUserByLogin :one
+SELECT id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at FROM users
+WHERE username = lower($1) OR lower(email) = lower($1)
+`
+
+// A username has no @, so it can't match someone else's email address.
+func (q *Queries) GetUserByLogin(ctx context.Context, login string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByLogin, login)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.Email,
+		&i.FirstName,
+		&i.LastName,
+		&i.PasswordHash,
+		&i.Theme,
+		&i.StartPage,
+		&i.IssueView,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -334,6 +497,78 @@ func (q *Queries) PatchIssue(ctx context.Context, arg PatchIssueParams) (Issue, 
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const patchUser = `-- name: PatchUser :one
+UPDATE users
+SET email = COALESCE($1, email),
+    first_name = COALESCE($2, first_name),
+    last_name = COALESCE($3, last_name),
+    theme = COALESCE($4, theme),
+    start_page = COALESCE($5, start_page),
+    issue_view = COALESCE($6, issue_view),
+    updated_at = now()
+WHERE id = $7
+RETURNING id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at
+`
+
+type PatchUserParams struct {
+	Email     *string
+	FirstName *string
+	LastName  *string
+	Theme     *string
+	StartPage *string
+	IssueView *string
+	ID        int64
+}
+
+func (q *Queries) PatchUser(ctx context.Context, arg PatchUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, patchUser,
+		arg.Email,
+		arg.FirstName,
+		arg.LastName,
+		arg.Theme,
+		arg.StartPage,
+		arg.IssueView,
+		arg.ID,
+	)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.Email,
+		&i.FirstName,
+		&i.LastName,
+		&i.PasswordHash,
+		&i.Theme,
+		&i.StartPage,
+		&i.IssueView,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const resetPassword = `-- name: ResetPassword :one
+WITH changed AS (
+    UPDATE users SET password_hash = $1, updated_at = now() WHERE username = $2 RETURNING id
+), ended AS (
+    DELETE FROM sessions USING changed WHERE user_id = changed.id
+)
+SELECT id FROM changed
+`
+
+type ResetPasswordParams struct {
+	PasswordHash string
+	Username     string
+}
+
+// Ends all of the user's sessions.
+func (q *Queries) ResetPassword(ctx context.Context, arg ResetPasswordParams) (int64, error) {
+	row := q.db.QueryRow(ctx, resetPassword, arg.PasswordHash, arg.Username)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
 }
 
 const updateEvent = `-- name: UpdateEvent :one

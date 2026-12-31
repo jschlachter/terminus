@@ -1,11 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Event, Issue } from '../api';
-import { setMyName } from '../myName';
-import { CalendarPage } from './CalendarPage';
+import { signedInClient } from '../testing';
 import { EventPage } from './EventPage';
 import { IssuePage } from './IssuePage';
 import { TodayPage } from './TodayPage';
@@ -32,8 +31,8 @@ const issue = (id: number, title: string, fields: Partial<Issue> = {}): Issue =>
   id, title, date: '2026-07-01', status: 'open', createdAt: saved, updatedAt: saved, ...fields,
 });
 
-/** Opens the app at a path, with an API that holds these items. */
-function open(path: string, { events = [], issues = [] }: { events?: Event[]; issues?: Issue[] }) {
+/** Opens Today, with an API that holds these items. */
+function open({ events = [], issues = [] }: { events?: Event[]; issues?: Issue[] }) {
   const api = { eventsDown: false };
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const { pathname, searchParams } = new URL(input, 'http://localhost');
@@ -54,14 +53,13 @@ function open(path: string, { events = [], issues = [] }: { events?: Event[]; is
 
   const router = createMemoryRouter(
     [
-      { path: '/', element: <TodayPage /> },
-      { path: '/calendar', element: <CalendarPage /> },
+      { path: '/today', element: <TodayPage /> },
       { path: '/events/:id', element: <EventPage /> },
       { path: '/issues/:id', element: <IssuePage /> },
     ],
-    { initialEntries: [path] },
+    { initialEntries: ['/today'] },
   );
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queryClient = signedInClient();
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
@@ -79,7 +77,7 @@ const day = () => [
 ];
 
 test('events leave the page when they end, and the one under way is marked', async () => {
-  const { queryClient } = open('/', { events: day() });
+  const { queryClient } = open({ events: day() });
   await screen.findByText('Demo');
   expect(screen.queryByText('Standup')).toBeNull();
   const rows = section('Events').getAllByRole('listitem').map(row => row.textContent);
@@ -97,18 +95,8 @@ const work = () => [
   issue(3, 'Someday', { assignee: 'Sam Lee' }),
 ];
 
-test('without a name, all issues that need attention are in one list', async () => {
-  open('/', { issues: work() });
-  await waitFor(() => expect(section('Needs attention').getAllByRole('listitem').map(row => row.textContent)).toEqual([
-    expect.stringContaining('Late report'),
-    expect.stringContaining('Critical outage'),
-  ]));
-  expect(screen.queryByText('Assigned to you')).toBeNull();
-});
-
-test('with a name, your own issues come first and the others still show', async () => {
-  setMyName('Sam Lee');
-  open('/', { issues: work() });
+test('your own issues come first and the others still show', async () => {
+  open({ issues: work() });
   await screen.findByText('Everyone else');
   const [mine, others] = section('Needs attention').getAllByRole('list');
   expect(within(mine).getAllByRole('listitem').map(row => row.textContent)).toEqual([expect.stringContaining('Late report')]);
@@ -117,7 +105,7 @@ test('with a name, your own issues come first and the others still show', async 
 });
 
 test('recent changes say whether an issue was added or updated', async () => {
-  open('/', {
+  open({
     issues: [
       issue(1, 'Old', { createdAt: '2026-07-01T09:00:00-05:00', updatedAt: '2026-07-15T12:30:00-05:00', status: 'closed' }),
       issue(2, 'New'),
@@ -130,7 +118,7 @@ test('recent changes say whether an issue was added or updated', async () => {
 });
 
 test('issues still show when events fail, and a failed refresh keeps the events', async () => {
-  const { api, queryClient } = open('/', { events: day(), issues: work() });
+  const { api, queryClient } = open({ events: day(), issues: work() });
   await screen.findByText('Demo');
   api.eventsDown = true;
   await act(() => queryClient.refetchQueries());
@@ -143,23 +131,17 @@ test('issues still show when events fail, and a failed refresh keeps the events'
 });
 
 test.each(['Planning', 'Critical outage'])('going back from %s returns to Today', async title => {
-  const { user, router } = open('/', { events: day(), issues: work() });
+  const { user, router } = open({ events: day(), issues: work() });
   await user.click((await screen.findAllByRole('link', { name: title }))[0]);
   await user.click(await screen.findByRole('link', { name: 'Back to today' }));
-  expect(router.state.location.pathname).toBe('/');
+  expect(router.state.location.pathname).toBe('/today');
 });
 
 test('deleting an issue opened from Today returns there', async () => {
-  const { user, router } = open('/', { issues: work() });
+  const { user, router } = open({ issues: work() });
   await user.click((await screen.findAllByRole('link', { name: 'Critical outage' }))[0]);
   await user.click(await screen.findByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(2));
   await user.click(screen.getAllByRole('button', { name: 'Delete' })[1]);
-  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
-});
-
-test('an old link to a week opens the calendar', async () => {
-  const { router } = open('/?date=2026-07-01', {});
-  await screen.findByRole('heading', { level: 1, name: 'June 29 – July 3, 2026' });
-  expect(router.state.location.pathname + router.state.location.search).toBe('/calendar?date=2026-07-01');
+  await waitFor(() => expect(router.state.location.pathname).toBe('/today'));
 });

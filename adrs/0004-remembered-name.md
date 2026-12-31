@@ -1,6 +1,6 @@
 # 0004: Remember a name in the browser, without a login
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR 0007](0007-user-accounts.md)
 - **Date:** 2026-12-27
 - **Issue:** [#12](https://github.com/jschlachter/terminus/issues/12)
 

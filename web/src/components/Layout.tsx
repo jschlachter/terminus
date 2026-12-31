@@ -1,8 +1,12 @@
-import { useState } from 'react';
-import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { Link, Navigate, Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { isSignedOut, meQuery, useMe } from '../api';
+import { issuesPath } from '../me';
+import { setTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { MessageProvider, MessageRegion } from './Message';
-import { MyNameButton } from './MyName';
+import { LoadStatus } from './page';
 import { emptyDraft, QuickAdd } from './QuickAdd';
 import { UserMenu } from './UserMenu';
 
@@ -10,24 +14,47 @@ export interface LayoutContext {
   clearDraft: () => void;
 }
 
+/** The header and the current page, for people who are signed in. Others are sent to sign in. */
 export function Layout() {
+  const { data: me, error } = useQuery(meQuery);
+  const { pathname, search, hash } = useLocation();
+  // Once loaded, me stays when the session ends. Leaving the page then would lose what someone is typing.
+  // The key starts over if someone else has signed in from another tab.
+  if (me) return <App key={me.username} signedOut={isSignedOut(error)} />;
+  if (isSignedOut(error)) {
+    const page = pathname + search + hash;
+    return <Navigate to={page === '/' ? '/login' : `/login?${new URLSearchParams({ next: page })}`} replace />;
+  }
+  return <div className="min-h-screen bg-page text-ink px-4 py-10"><LoadStatus error={error} /></div>;
+}
+
+function App({ signedOut }: { signedOut: boolean }) {
+  const me = useMe();
   const { pathname } = useLocation();
+  // The account's theme replaces this browser's copy when it loads or changes.
+  useEffect(() => setTheme(me.theme), [me.theme]);
   const [draft, setDraft] = useState(emptyDraft);
   return (
     <MessageProvider>
       <header className="sticky top-0 z-50 border-b border-line bg-page/90 backdrop-blur-sm">
         <div className="max-w-3xl mx-auto px-4 md:px-6 h-10 flex items-center justify-end gap-2 border-b border-line">
-          <MyNameButton />
           <UserMenu />
         </div>
         <nav>
           <div className="max-w-3xl mx-auto px-4 md:px-6 flex items-center gap-0.5 sm:gap-1 h-12">
-            <NavTab to="/" icon="clock" label="Today" active={pathname === '/'} />
+            <NavTab to="/today" icon="clock" label="Today" active={pathname === '/today'} />
             <NavTab to="/calendar" icon="calendar" label="Calendar" active={pathname === '/calendar' || pathname.startsWith('/events')} />
-            <NavTab to="/issues" icon="alert" label="Issues" active={pathname.startsWith('/issues')} />
+            <NavTab to={issuesPath(me)} icon="alert" label="Issues" active={pathname.startsWith('/issues')} />
             <QuickAdd draft={draft} onChange={setDraft} />
           </div>
         </nav>
+        {signedOut && (
+          <p role="alert" className="border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-center text-sm text-amber-ink">
+            You’ve been signed out.{' '}
+            <a href="/login" target="_blank" className="font-semibold underline">Sign in again</a>{' '}
+            in a new tab, then come back to this one.
+          </p>
+        )}
       </header>
       <MessageRegion className="fixed z-40 bottom-4 inset-x-4 max-w-lg mx-auto shadow-2xl" />
       <div className="min-h-screen bg-page text-ink">
