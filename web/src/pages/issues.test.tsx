@@ -96,6 +96,41 @@ test('filters go in the URL and can be cleared', async () => {
   expect(searchBox().value).toBe('');
 });
 
+const prioritized = () => [
+  issue(1, 'Login fails', { priority: 'high' }),
+  issue(2, 'Printer jam'),
+  issue(3, 'Slow page', { priority: 'low' }),
+];
+const prioritySelect = () => screen.getByRole<HTMLSelectElement>('combobox', { name: 'Priority' });
+
+test('the priority filter goes in the URL, includes no priority, and can be cleared', async () => {
+  const { user, router } = open('/issues', prioritized());
+  await shows('Login fails', 'Slow page', 'Printer jam');
+  await user.selectOptions(prioritySelect(), 'High');
+  await shows('Login fails');
+  expect(router.state.location.search).toBe('?priority=high');
+  await user.selectOptions(prioritySelect(), 'No priority');
+  await shows('Printer jam');
+  expect(router.state.location.search).toBe('?priority=');
+  await user.selectOptions(prioritySelect(), 'All priorities');
+  await shows('Login fails', 'Slow page', 'Printer jam');
+  expect(router.state.location.search).toBe('');
+  await user.selectOptions(prioritySelect(), 'Low');
+  await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+  await shows('Login fails', 'Slow page', 'Printer jam');
+  expect(router.state.location.search).toBe('');
+});
+
+test.each([
+  ['low', 'low', ['Slow page']],
+  ['', '', ['Printer jam']],
+  ['urgent', '*', ['Login fails', 'Slow page', 'Printer jam']],
+])('a link with priority "%s" sets the filter, or is ignored if unknown', async (priority, selected, titles) => {
+  open(`/issues?priority=${priority}`, prioritized());
+  await shows(...titles);
+  expect(prioritySelect().value).toBe(selected);
+});
+
 test('typing a search adds no history entries, and Back updates the search box', async () => {
   const { user, router } = open('/issues?q=login');
   await shows('Login fails');

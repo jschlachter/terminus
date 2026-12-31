@@ -44,6 +44,13 @@ test('an empty assignee means unassigned, and names ignore case', () => {
   expect(ids(filterIssues(issues, {}))).toEqual([1, 2]);
 });
 
+test('an empty priority means issues without one', () => {
+  const issues = [issue(1, { priority: 'high' }), issue(2), issue(3, { priority: 'low' })];
+  expect(ids(filterIssues(issues, { priority: 'high' }))).toEqual([1]);
+  expect(ids(filterIssues(issues, { priority: '' }))).toEqual([2]);
+  expect(ids(filterIssues(issues, {}))).toEqual([1, 2, 3]);
+});
+
 test('every search word must match, in any searched field but not the body', () => {
   const issues = [
     issue(1, { title: 'Login fails', reporter: 'Sarah Chen', tags: ['auth'] }),
