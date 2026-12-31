@@ -6,6 +6,8 @@ import { addDays } from './dates';
 export interface IssueFilters {
   /** A single status, or undefined for active issues. */
   status?: Issue['status'] | 'all';
+  /** A single priority, '' for issues without one, or undefined for all. */
+  priority?: Issue['priority'] | '';
   /** A name in any case, '' for unassigned, or undefined for everyone. */
   assignee?: string;
   search?: string;
@@ -18,10 +20,11 @@ const isActive = (issue: Issue) => issue.status === 'open' || issue.status === '
 export const isOverdue = (issue: Issue, today: string) =>
   isActive(issue) && issue.dueDate !== undefined && issue.dueDate < today;
 
-export function filterIssues(issues: Issue[], { status, assignee, search = '' }: IssueFilters): Issue[] {
+export function filterIssues(issues: Issue[], { status, priority, assignee, search = '' }: IssueFilters): Issue[] {
   const words = search.toLowerCase().split(/\s+/);
   return issues.filter(issue => {
     if (status === undefined ? !isActive(issue) : status !== 'all' && issue.status !== status) return false;
+    if (priority !== undefined && (issue.priority ?? '') !== priority) return false;
     if (assignee !== undefined && (issue.assignee ?? '').toLowerCase() !== assignee.toLowerCase()) return false;
     const text = [issue.title, issue.description, ...(issue.tags ?? []), issue.reporter, issue.assignee, `#${issue.id}`]
       .join('\n')
