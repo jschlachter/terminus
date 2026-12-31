@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
 import { eventsQuery, type Issue, issuesQuery } from '../api';
 import { EventRow } from '../components/EventRow';
 import { Icon } from '../components/Icon';
 import { IssueRow, StatusBadge } from '../components/IssueRow';
-import { backTo } from '../components/page';
+import { backTo, Nothing, Section } from '../components/page';
 import { formatDate, timeAgo, timeNow, today } from '../dates';
 import { needsAttention, recentlyChanged } from '../issues';
 import { useMyName } from '../myName';
@@ -93,34 +92,6 @@ function Today() {
 
 const linkClass = 'shrink-0 text-sm text-rose-ink hover:underline';
 
-/** A titled part of the page. It loads and fails on its own, and keeps its last data if a refresh fails. */
-function Section({ title, link, query, children }: {
-  title: string;
-  link?: ReactNode;
-  query: { data?: unknown; error: Error | null; isPaused: boolean };
-  children: ReactNode;
-}) {
-  return (
-    <section aria-label={title} className="mb-10">
-      <div className="flex items-baseline justify-between gap-4 mb-3">
-        <h2 className="text-lg font-semibold text-ink-strong">{title}</h2>
-        {link}
-      </div>
-      <div role="status">
-        {query.data !== undefined && (query.error || query.isPaused) && (
-          <p className="mb-3 text-sm text-amber-ink">Couldn’t refresh. This may be out of date.</p>
-        )}
-      </div>
-      {/* Not LoadStatus, whose error scrolls into view and would move the rest of the page. */}
-      {query.data !== undefined ? children : query.error ? (
-        <p role="alert" className="text-sm text-red-ink">{query.error.message}</p>
-      ) : (
-        <Nothing>Loading…</Nothing>
-      )}
-    </section>
-  );
-}
-
 function IssueRows({ issues, today }: { issues: Issue[]; today: string }) {
   if (issues.length === 0) return <Nothing>Nothing needs attention.</Nothing>;
   return (
@@ -129,5 +100,3 @@ function IssueRows({ issues, today }: { issues: Issue[]; today: string }) {
     </ul>
   );
 }
-
-const Nothing = ({ children }: { children: ReactNode }) => <p className="text-sm text-ink-muted">{children}</p>;

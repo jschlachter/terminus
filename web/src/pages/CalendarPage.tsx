@@ -1,12 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useSearchParams } from 'react-router';
-import { type Event, eventsQuery } from '../api';
+import { type Event, eventsQuery, issuesQuery } from '../api';
 import { EventRow } from '../components/EventRow';
 import { Icon } from '../components/Icon';
-import { LoadStatus } from '../components/page';
+import { IssueRow } from '../components/IssueRow';
+import { backTo, LoadStatus, Nothing, Section } from '../components/page';
 import { WeekPicker } from '../components/WeekPicker';
 import { formatDate, formatDays, isDate, today, weekOf } from '../dates';
+import { dueBetween } from '../issues';
 import { eventCategories } from '../styles';
+
+/** How many due issues to show before "Show all". */
+const dueLimit = 8;
 
 const count = (n: number) => `${n} event${n === 1 ? '' : 's'}`;
 
@@ -19,6 +26,22 @@ export function CalendarPage() {
   // Saturday and Sunday are only shown when something is on them.
   const days = week.filter((day, i) => i < 5 || events?.some(e => e.date === day));
   const label = formatDays(days);
+
+  const issues = useQuery(issuesQuery);
+  const due = dueBetween(issues.data ?? [], week[0], week[6]);
+  // Unlike the calendar, this includes a weekend day when only an issue is due on it.
+  const dueDays = week.filter(day => days.includes(day) || due.some(issue => issue.dueDate === day));
+  const [expandedWeek, setExpandedWeek] = useState('');
+  const shown = expandedWeek === week[0] ? due : due.slice(0, dueLimit);
+
+  const goToDue = (day: string) => {
+    const { id } = due.find(issue => issue.dueDate === day)!;
+    // Rendered right away, as the issue may be past the limit.
+    if (!shown.some(issue => issue.id === id)) flushSync(() => setExpandedWeek(week[0]));
+    const row = document.getElementById(`due-${id}`)!;
+    row.querySelector('a')!.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'center' });
+  };
 
   return (
     <>
@@ -54,17 +77,51 @@ export function CalendarPage() {
       {events ? (
         <div className="space-y-4">
           {days.map(day => (
-            <Day key={day} day={day} events={events.filter(e => e.date === day)} />
+            <Day
+              key={day}
+              day={day}
+              events={events.filter(e => e.date === day)}
+              due={due.filter(issue => issue.dueDate === day).length}
+              onDue={() => goToDue(day)}
+            />
           ))}
         </div>
       ) : (
         <LoadStatus error={error} />
       )}
+
+      <div className="mt-10">
+        <Section title={`Due ${formatDays(dueDays)}`} link={<Link to="/issues" className={linkClass}>All issues →</Link>} query={issues}>
+          {due.length > 0 ? (
+            <ul className="space-y-2">
+              {shown.map(issue => (
+                <IssueRow key={issue.id} id={`due-${issue.id}`} issue={issue} today={today()} state={backTo(`/calendar?date=${date}`)} />
+              ))}
+            </ul>
+          ) : (
+            <Nothing>No open issues are due this week.</Nothing>
+          )}
+          {shown.length < due.length && (
+            <button type="button" onClick={() => setExpandedWeek(week[0])} className={`${linkClass} mt-3`}>
+              Show all {due.length}
+            </button>
+          )}
+        </Section>
+      </div>
     </>
   );
 }
 
-function Day({ day, events }: { day: string; events: Event[] }) {
+const linkClass = 'shrink-0 text-sm text-rose-ink hover:underline';
+
+function Day({ day, events, due, onDue }: {
+  day: string;
+  events: Event[];
+  /** How many issues are due. */
+  due: number;
+  /** Goes to those issues. */
+  onDue: () => void;
+}) {
   const isToday = day === today();
   return (
     <div className={`rounded-2xl border overflow-hidden transition-all ${isToday ? 'border-indigo-500/40' : 'border-line'}`}>
@@ -83,11 +140,22 @@ function Day({ day, events }: { day: string; events: Event[] }) {
             </span>
           )}
         </div>
-        {events.length === 0 ? (
-          <span className="text-xs text-ink-muted ml-auto">No events</span>
-        ) : (
-          <span className="text-xs text-ink-muted ml-auto tabular-nums">{count(events.length)}</span>
-        )}
+        <span className="shrink-0 text-xs text-ink-muted tabular-nums">
+          {events.length === 0 ? 'No events' : count(events.length)}
+          {due > 0 && (
+            <>
+              {' · '}
+              <button
+                type="button"
+                aria-label={`${due} due ${formatDate(day, { weekday: 'long', month: 'short', day: 'numeric' })}`}
+                onClick={onDue}
+                className="font-semibold text-rose-ink hover:underline"
+              >
+                {due} due
+              </button>
+            </>
+          )}
+        </span>
       </div>
       {events.length > 0 && (
         <ul className={`divide-y divide-line ${isToday ? 'bg-indigo-500/5' : 'bg-surface/20'}`}>

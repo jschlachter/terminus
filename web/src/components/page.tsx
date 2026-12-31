@@ -10,7 +10,9 @@ export const backTo = (path: string) => ({ back: path });
 /** Where a detail page goes back to: the page it was opened from, or else its usual one. */
 export function useBack(path: string, label: string) {
   const back: string = useLocation().state?.back ?? path;
-  return { to: back, children: back === '/' ? 'Back to today' : label };
+  if (back === '/') label = 'Back to today';
+  if (back.startsWith('/calendar')) label = 'Back to calendar';
+  return { to: back, children: label };
 }
 
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {
@@ -100,3 +102,34 @@ export function ConflictAlert({ kind, href }: { kind: 'event' | 'issue'; href: s
 export function LoadStatus({ error }: { error: Error | null }) {
   return error ? <ErrorAlert message={error.message} /> : <p className="text-sm text-ink-muted">Loading…</p>;
 }
+
+/** A titled part of the page. It loads and fails on its own, and keeps its last data if a refresh fails. */
+export function Section({ title, link, query, children }: {
+  title: string;
+  link?: ReactNode;
+  query: { data?: unknown; error: Error | null; isPaused: boolean };
+  children: ReactNode;
+}) {
+  return (
+    <section aria-label={title} className="mb-10">
+      <div className="flex items-baseline justify-between gap-4 mb-3">
+        <h2 className="text-lg font-semibold text-ink-strong">{title}</h2>
+        {link}
+      </div>
+      <div role="status">
+        {query.data !== undefined && (query.error || query.isPaused) && (
+          <p className="mb-3 text-sm text-amber-ink">Couldn’t refresh. This may be out of date.</p>
+        )}
+      </div>
+      {/* Not LoadStatus, whose error scrolls into view and would move the rest of the page. */}
+      {query.data !== undefined ? children : query.error ? (
+        <p role="alert" className="text-sm text-red-ink">{query.error.message}</p>
+      ) : (
+        <Nothing>Loading…</Nothing>
+      )}
+    </section>
+  );
+}
+
+/** Says that a section is empty or loading. */
+export const Nothing = ({ children }: { children: ReactNode }) => <p className="text-sm text-ink-muted">{children}</p>;

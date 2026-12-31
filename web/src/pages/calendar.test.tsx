@@ -3,9 +3,10 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
-import type { Event } from '../api';
+import type { Event, Issue } from '../api';
 import { CalendarPage } from './CalendarPage';
 import { EventPage } from './EventPage';
+import { IssuePage } from './IssuePage';
 import { NewEventPage } from './NewEventPage';
 
 afterEach(() => {
@@ -18,11 +19,19 @@ const event = (id: number, title: string, date: string): Event => ({
   createdAt: '2026-07-01T09:00:00-05:00', updatedAt: '2026-07-01T09:00:00-05:00',
 });
 
-/** Opens the app at a path, with an API that holds these events. */
-function open(path: string, events: Event[]) {
+const issue = (id: number, dueDate: string): Issue => ({
+  id, title: `Issue ${id}`, date: '2026-07-01', status: 'open', dueDate,
+  createdAt: '2026-07-01T09:00:00-05:00', updatedAt: '2026-07-01T09:00:00-05:00',
+});
+
+/** Opens the app at a path, with an API that holds these events and issues. */
+function open(path: string, events: Event[], issues: Issue[] = []) {
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const url = new URL(input, 'http://localhost');
     if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+    if (url.pathname === '/api/issues') return Response.json(issues);
+    const issueId = url.pathname.match(/^\/api\/issues\/(\d+)$/)?.[1];
+    if (issueId) return Response.json(issues.find(i => i.id === Number(issueId)));
     const id = url.pathname.match(/^\/api\/events\/(\d+)$/)?.[1];
     if (id) return Response.json(events.find(e => e.id === Number(id)));
     const from = url.searchParams.get('from')!;
@@ -32,12 +41,15 @@ function open(path: string, events: Event[]) {
   // jsdom doesn't implement modal dialogs.
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
+  // Nor scrolling.
+  Element.prototype.scrollIntoView = () => {};
 
   const router = createMemoryRouter(
     [
       { path: '/calendar', element: <CalendarPage /> },
       { path: '/events/new', element: <NewEventPage /> },
       { path: '/events/:id', element: <EventPage /> },
+      { path: '/issues/:id', element: <IssuePage /> },
     ],
     { initialEntries: [path] },
   );
@@ -87,4 +99,28 @@ test.each(['link', 'button'] as const)('leaving a new event by the back %s retur
   await user.click(await screen.findByRole('link', { name: 'New event' }));
   await user.click(await screen.findByRole(role, { name: role === 'link' ? 'Back to calendar' : 'Cancel' }));
   await heading('July 13 – July 17, 2026');
+});
+
+test('issues due in the week are listed below it, and lead back to it', async () => {
+  const user = open('/calendar?date=2026-07-15', [], [issue(1, '2026-07-14'), issue(2, '2026-07-19'), issue(3, '2026-07-20')]);
+  const link = await screen.findByRole('link', { name: 'Issue 1' });
+  // Sunday's issue counts toward this week, though the calendar has no row for that day.
+  screen.getByRole('region', { name: 'Due July 13 – July 19, 2026' });
+  screen.getByRole('link', { name: 'Issue 2' });
+  expect(screen.queryByRole('link', { name: 'Issue 3' })).toBeNull();
+
+  await user.click(link);
+  await user.click(await screen.findByRole('link', { name: 'Back to calendar' }));
+  await heading('July 13 – July 17, 2026');
+});
+
+test('a day\u2019s due count goes to its issues, even past the first 8', async () => {
+  const issues = [...Array.from({ length: 8 }, (_, i) => issue(i + 1, '2026-07-13')), issue(9, '2026-07-16')];
+  const user = open('/calendar?date=2026-07-15', [], issues);
+  await screen.findByRole('button', { name: 'Show all 9' });
+  expect(screen.queryByRole('link', { name: 'Issue 9' })).toBeNull();
+
+  await user.click(await screen.findByRole('button', { name: '1 due Thursday, Jul 16' }));
+  expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Issue 9' }));
+  expect(screen.queryByRole('button', { name: 'Show all 9' })).toBeNull();
 });

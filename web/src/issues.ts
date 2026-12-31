@@ -49,6 +49,16 @@ export const sortByAttention = (issues: Issue[], today: string) =>
     );
   });
 
+/** Active issues due from one day to another, by due date, then priority, then oldest. */
+export const dueBetween = (issues: Issue[], from: string, to: string) =>
+  issues
+    .filter(issue => isActive(issue) && issue.dueDate !== undefined && issue.dueDate >= from && issue.dueDate <= to)
+    .sort((a, b) =>
+      a.dueDate!.localeCompare(b.dueDate!) ||
+      priorities.indexOf(a.priority) - priorities.indexOf(b.priority) ||
+      newestFirst(b, a),
+    );
+
 /** Active issues that are overdue, critical or due within 3 days, so that Friday's include Monday's. */
 export function needsAttention(issues: Issue[], today: string) {
   const soon = addDays(today, 3);
