@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Issue } from './api';
-import { filterIssues, isOverdue, namesOf, needsAttention, recentlyChanged, sortByAttention, suggest, tagsOf } from './issues';
+import { dueBetween, filterIssues, isOverdue, namesOf, needsAttention, recentlyChanged, sortByAttention, suggest, tagsOf } from './issues';
 
 const today = '2026-07-15';
 
@@ -26,6 +26,20 @@ test('attention order is overdue, priority, oldest, then finished issues newest 
     issue(10, { dueDate: '2026-07-14', priority: 'low' }),
   ];
   expect(ids(sortByAttention(issues, today))).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+});
+
+test('due issues are the active ones in the range, by due date, priority, then oldest', () => {
+  const issues = [
+    issue(1, { dueDate: '2026-07-12' }),
+    issue(2, { dueDate: '2026-07-19' }),
+    issue(3, { dueDate: '2026-07-13', priority: 'low' }),
+    issue(4, { dueDate: '2026-07-13', priority: 'high', date: '2026-07-02' }),
+    issue(5, { dueDate: '2026-07-13', priority: 'high', status: 'in-progress' }),
+    issue(6, { dueDate: '2026-07-14', status: 'resolved' }),
+    issue(7, { dueDate: '2026-07-20' }),
+    issue(8, { priority: 'critical' }),
+  ];
+  expect(ids(dueBetween(issues, '2026-07-13', '2026-07-19'))).toEqual([5, 4, 3, 2]);
 });
 
 test.each([
