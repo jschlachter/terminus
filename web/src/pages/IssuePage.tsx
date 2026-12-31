@@ -8,7 +8,7 @@ import { DeleteDialog } from '../components/DeleteDialog';
 import { Icon } from '../components/Icon';
 import { IssueForm } from '../components/IssueForm';
 import { Markdown } from '../components/Markdown';
-import { ActionButton, BackLink, LoadStatus, MetaItem, useBack } from '../components/page';
+import { ActionButton, BackLink, LoadStatus, MetaItem, PageTitle, useBack } from '../components/page';
 import { AssigneeEditor, PriorityMenu, StatusMenu } from '../components/QuickEdit';
 import { ResolveDialog } from '../components/ResolveDialog';
 import { daysBetween, formatLongDate } from '../dates';
@@ -40,6 +40,7 @@ function IssueDetail({ issue }: { issue: Issue }) {
 
   return (
     <>
+      <PageTitle>{`#${issue.id} ${issue.title}`}</PageTitle>
       <div className="flex flex-wrap items-center justify-between gap-y-3 mb-8">
         <BackLink {...back} />
         <div className="flex flex-wrap items-center gap-2">

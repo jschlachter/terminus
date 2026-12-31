@@ -4,7 +4,7 @@ import { eventsQuery, type Issue, issuesQuery } from '../api';
 import { EventRow } from '../components/EventRow';
 import { Icon } from '../components/Icon';
 import { IssueRow, StatusBadge } from '../components/IssueRow';
-import { backTo, Nothing, Section } from '../components/page';
+import { backTo, Nothing, PageTitle, Section } from '../components/page';
 import { formatDate, timeAgo, timeNow, today } from '../dates';
 import { needsAttention, recentlyChanged } from '../issues';
 import { useMyName } from '../myName';
@@ -33,6 +33,7 @@ function Today() {
 
   return (
     <>
+      <PageTitle>Today</PageTitle>
       <span className="inline-flex items-center gap-1.5 mb-3 text-xs font-semibold uppercase tracking-widest text-indigo-ink">
         <Icon name="clock" className="w-3.5 h-3.5" />
         Today

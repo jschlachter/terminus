@@ -124,3 +124,12 @@ test('a day\u2019s due count goes to its issues, even past the first 8', async (
   expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Issue 9' }));
   expect(screen.queryByRole('button', { name: 'Show all 9' })).toBeNull();
 });
+
+test('the tab is titled after the week, then the event', async () => {
+  // As in index.html. The page's own title has to win over it.
+  document.head.innerHTML = '<title>Terminus</title>';
+  const user = open('/calendar?date=2026-07-15', [event(1, 'Standup', '2026-07-13')]);
+  await waitFor(() => expect(document.title).toBe('Calendar: July 13 – July 17, 2026 · Terminus'));
+  await user.click(await screen.findByRole('link', { name: 'Standup' }));
+  await waitFor(() => expect(document.title).toBe('Standup · Terminus'));
+});

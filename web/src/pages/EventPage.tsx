@@ -6,7 +6,7 @@ import { type Event, eventQuery, isMissing, useDelete } from '../api';
 import { DeleteDialog } from '../components/DeleteDialog';
 import { EventForm } from '../components/EventForm';
 import { Markdown } from '../components/Markdown';
-import { ActionButton, BackLink, LoadStatus, MetaItem, useBack } from '../components/page';
+import { ActionButton, BackLink, LoadStatus, MetaItem, PageTitle, useBack } from '../components/page';
 import { formatLongDate } from '../dates';
 import { eventCategories, noEventCategory } from '../styles';
 
@@ -33,6 +33,7 @@ function EventDetail({ event }: { event: Event }) {
 
   return (
     <>
+      <PageTitle>{event.title}</PageTitle>
       <div className="flex items-center justify-between mb-8">
         <BackLink {...back} />
         <div className="flex items-center gap-2">
