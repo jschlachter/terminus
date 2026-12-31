@@ -16,6 +16,7 @@ import { eventCategories } from '../styles';
 const dueLimit = 8;
 
 const count = (n: number) => `${n} event${n === 1 ? '' : 's'}`;
+const dueCount = (n: number) => `${n} issue${n === 1 ? '' : 's'} due`;
 
 export function CalendarPage() {
   const [params, setParams] = useSearchParams();
@@ -140,22 +141,23 @@ function Day({ day, events, due, onDue }: {
             </span>
           )}
         </div>
-        <span className="shrink-0 text-xs text-ink-muted tabular-nums">
-          {events.length === 0 ? 'No events' : count(events.length)}
+        {/* On two lines on phones, which have no room for both counts beside "Today". */}
+        <div className="shrink-0 flex flex-col sm:flex-row items-end sm:gap-1 text-xs text-ink-muted tabular-nums">
+          <span>{events.length === 0 ? 'No events' : count(events.length)}</span>
           {due > 0 && (
             <>
-              {' · '}
+              <span className="hidden sm:inline">·</span>
               <button
                 type="button"
-                aria-label={`${due} due ${formatDate(day, { weekday: 'long', month: 'short', day: 'numeric' })}`}
+                aria-label={`${dueCount(due)} ${formatDate(day, { weekday: 'long', month: 'short', day: 'numeric' })}`}
                 onClick={onDue}
                 className="font-semibold text-rose-ink hover:underline"
               >
-                {due} due
+                {dueCount(due)}
               </button>
             </>
           )}
-        </span>
+        </div>
       </div>
       {events.length > 0 && (
         <ul className={`divide-y divide-line ${isToday ? 'bg-indigo-500/5' : 'bg-surface/20'}`}>

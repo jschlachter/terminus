@@ -120,7 +120,7 @@ test('a day\u2019s due count goes to its issues, even past the first 8', async (
   await screen.findByRole('button', { name: 'Show all 9' });
   expect(screen.queryByRole('link', { name: 'Issue 9' })).toBeNull();
 
-  await user.click(await screen.findByRole('button', { name: '1 due Thursday, Jul 16' }));
+  await user.click(await screen.findByRole('button', { name: '1 issue due Thursday, Jul 16' }));
   expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Issue 9' }));
   expect(screen.queryByRole('button', { name: 'Show all 9' })).toBeNull();
 });
