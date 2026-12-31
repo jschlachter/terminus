@@ -109,6 +109,7 @@ async function fillRegistration(user: Typist, { username = 'samlee', chosen = pa
   await user.type(field(/Username/), username);
   await user.type(field(/Email/), 'sam@example.com');
   await user.type(field(/^Password/), chosen);
+  await user.type(field(/Confirm password/), chosen);
 }
 
 async function openMenu(user: Typist) {
@@ -302,6 +303,7 @@ test('changing the password reports a wrong current one beside its field, then c
   const { user } = open('/profile');
   await user.type(await screen.findByLabelText(/Current password/), 'wrong');
   await user.type(field(/New password/), 'seven quiet otters paint');
+  await user.type(field(/Confirm new password/), 'seven quiet otters paint');
   await user.click(button('Change password'));
   const error = await screen.findByText('Not your password.');
   expect(field(/Current password/).getAttribute('aria-describedby')).toBe(error.id);
@@ -311,7 +313,36 @@ test('changing the password reports a wrong current one beside its field, then c
   await user.click(button('Change password'));
   await screen.findByText(/^Password changed/);
   expect(field(/New password/).value).toBe('');
+  expect(field(/Confirm new password/).value).toBe('');
   expect(server.sent.at(-1)!.body).toEqual({ currentPassword: password, newPassword: 'seven quiet otters paint' });
+});
+
+test.each([
+  { form: 'sign-up', path: '/register', confirm: /Confirm password/, submit: 'Create account', next: '/profile' },
+  { form: 'change password', path: '/profile', confirm: /Confirm new password/, submit: 'Change password', next: undefined },
+])('the $form form is only sent once the confirmation matches', async ({ path, confirm, submit, next }) => {
+  server.signedIn = !next;
+  const { user, at } = open(path);
+  if (next) {
+    await fillRegistration(user);
+  } else {
+    await user.type(await screen.findByLabelText(/Current password/), password);
+    await user.type(field(/New password/), password);
+    await user.type(field(confirm), password);
+  }
+  await user.type(field(confirm), 'x');
+  await user.click(button(submit));
+  const error = await screen.findByText('The passwords don’t match.');
+  expect(field(confirm).getAttribute('aria-describedby')).toBe(error.id);
+  expect(document.activeElement).toBe(field(confirm));
+  expect(server.sent).toEqual([]);
+
+  await user.type(field(confirm), '{Backspace}');
+  expect(screen.queryByText('The passwords don’t match.')).toBeNull();
+  await user.click(button(submit));
+  if (next) await at(next);
+  else await screen.findByText(/^Password changed/);
+  expect(server.sent).toHaveLength(1);
 });
 
 test('a theme chosen in another tab applies here too', async () => {

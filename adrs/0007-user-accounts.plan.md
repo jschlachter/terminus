@@ -72,7 +72,8 @@ All tasks ship in one pull request. Between tasks 2 and 4 the web app can't load
 - The sign-up code field is always shown on the registration form, as optional, with the hint "if your team uses one".
 - Add a `PasswordField` component for choosing a new password, used here and on the profile page in task 5. It has:
   - The hint "At least 12 characters. A few unrelated words work well."
-  - A "Show password" button, so people can check a long one.
+  - A second field to confirm the password. The form isn't sent until both match.
+  - A "Show password" button for both fields, so people can check a long one.
   - A strength bar with a word beside it, from "Very weak" to "Strong", so it doesn't rely on color. Below it are the library's warning and suggestions. Screen readers hear changes once typing pauses. Under 12 characters, it says that the password is too short instead of rating it.
 - Rate the password with `@zxcvbn-ts/core`, `language-common` and `language-en`, loaded with a dynamic import when the field first gets focus. Pass it the names, username and email address, plus "terminus", so that passwords built from them score low. If the library fails to load, leave out the meter; the form still works.
 - Add a `meQuery` to `web/src/api.ts`. `Layout.tsx` waits for it, and sends people who aren't signed in to `/login?next=<page>`. After signing in they return to that page. Accept `next` only if it stays on this site.

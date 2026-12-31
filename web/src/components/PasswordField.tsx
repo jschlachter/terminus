@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { rate } from '../strength';
 import { InputField } from './fields';
 
@@ -13,8 +13,9 @@ const levels = [
 ];
 
 /**
- * A field for choosing a new password. It shows how easy the password is to
- * guess, but any password that is long enough can be saved: see ADR 0007.
+ * Fields for choosing a new password and entering it again. The form can't be
+ * submitted until both match. It shows how easy the password is to guess, but
+ * any password that is long enough can be saved: see ADR 0007.
  */
 export function PasswordField({ name, label, ring, error, value, onChange, about }: {
   name: string;
@@ -28,35 +29,64 @@ export function PasswordField({ name, label, ring, error, value, onChange, about
 }) {
   const [shown, setShown] = useState(false);
   const [rater, setRater] = useState<{ rate: typeof rate }>();
+  const [confirmation, setConfirmation] = useState('');
+  const [refused, setRefused] = useState(false);
+  const confirmationField = useRef<HTMLInputElement>(null);
+  const mismatch = confirmation === value ? '' : 'The passwords don’t match.';
+
+  // Makes the browser refuse to submit the form, as it does for a password that is too short.
+  useEffect(() => confirmationField.current!.setCustomValidity(mismatch), [mismatch]);
+
+  const shared = {
+    type: shown ? 'text' : 'password',
+    autoComplete: 'new-password',
+    autoCapitalize: 'none',
+    spellCheck: false,
+    required: true,
+    ring,
+  };
   return (
-    <div>
+    <>
+      <div>
+        <InputField
+          {...shared}
+          name={name}
+          label={label}
+          hint="At least 12 characters. A few unrelated words work well."
+          minLength={minLength}
+          error={error}
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          // If this fails, there is no meter, and the form still works.
+          onFocus={() => void import('../strength').then(setRater, () => {})}
+        />
+        <button
+          type="button"
+          aria-pressed={shown}
+          onClick={() => setShown(!shown)}
+          className="mt-1.5 text-xs text-ink-muted hover:text-ink-strong underline"
+        >
+          Show password
+        </button>
+        {rater && <Meter password={value} about={about} rate={rater.rate} />}
+      </div>
       <InputField
-        name={name}
-        label={label}
-        hint="At least 12 characters. A few unrelated words work well."
-        type={shown ? 'text' : 'password'}
-        autoComplete="new-password"
-        autoCapitalize="none"
-        spellCheck={false}
-        required
-        minLength={minLength}
-        ring={ring}
-        error={error}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        // If this fails, there is no meter, and the form still works.
-        onFocus={() => void import('../strength').then(setRater, () => {})}
+        {...shared}
+        ref={confirmationField}
+        name={`${name}Confirmation`}
+        label={`Confirm ${label.toLowerCase()}`}
+        error={refused && confirmation ? mismatch : undefined}
+        value={confirmation}
+        onChange={e => setConfirmation(e.target.value)}
+        onInvalid={e => {
+          if (!confirmation) return; // The browser asks to fill it in.
+          // Shown beside the field instead of in the browser's own message, which goes away.
+          e.preventDefault();
+          setRefused(true);
+          e.currentTarget.focus();
+        }}
       />
-      <button
-        type="button"
-        aria-pressed={shown}
-        onClick={() => setShown(!shown)}
-        className="mt-1.5 text-xs text-ink-muted hover:text-ink-strong underline"
-      >
-        Show password
-      </button>
-      {rater && <Meter password={value} about={about} rate={rater.rate} />}
-    </div>
+    </>
   );
 }
 

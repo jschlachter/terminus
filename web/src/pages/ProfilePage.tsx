@@ -104,6 +104,7 @@ function PasswordForm() {
   const { ring } = accents.indigo;
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [timesChanged, setTimesChanged] = useState(0);
   return (
     <FormCard
       accent="indigo"
@@ -116,6 +117,7 @@ function PasswordForm() {
           onSuccess: () => {
             setCurrentPassword('');
             setNewPassword('');
+            setTimesChanged(timesChanged + 1);
             messages.show('Password changed. Any other browsers you were signed in on are now signed out.');
           },
         })
@@ -135,6 +137,7 @@ function PasswordForm() {
         onChange={e => setCurrentPassword(e.target.value)}
       />
       <PasswordField
+        key={timesChanged} // Clears the confirmation after a change.
         name="newPassword"
         label="New password"
         ring={ring}
