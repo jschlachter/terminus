@@ -75,7 +75,7 @@ export function Menu<T extends string>({ label, value, options, pending, onChoos
           e.preventDefault();
           setOpen(true);
         }}
-        className={`relative z-10 inline-flex items-center rounded-full border text-xs font-semibold hover:brightness-125 transition aria-disabled:opacity-50 ${className}`}
+        className={`relative z-10 inline-flex items-center rounded-full border text-xs font-semibold hover:border-current transition aria-disabled:opacity-50 ${className}`}
       >
         {children}
         <Icon name="chevronDown" className="w-3 h-3" />
@@ -88,7 +88,7 @@ export function Menu<T extends string>({ label, value, options, pending, onChoos
           role="menu"
           aria-label={label}
           onKeyDown={onMenuKeyDown}
-          className={`absolute z-45 left-0 ${above ? 'bottom-full mb-1' : 'top-full mt-1'} w-40 py-1 rounded-lg border border-gray-700 bg-gray-900 shadow-xl shadow-black/30`}
+          className={`absolute z-45 left-0 ${above ? 'bottom-full mb-1' : 'top-full mt-1'} w-40 py-1 rounded-lg border border-line-strong bg-surface shadow-xl shadow-black/30`}
         >
           {(Object.entries(options) as [T, string][]).map(([option, text]) => (
             <button
@@ -101,7 +101,7 @@ export function Menu<T extends string>({ label, value, options, pending, onChoos
                 close();
                 if (option !== value) onChoose(option);
               }}
-              className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-gray-300 hover:bg-gray-800 hover:text-white focus:bg-gray-800 focus:text-white focus:outline-none"
+              className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-ink hover:bg-raised hover:text-ink-strong focus:bg-raised focus:text-ink-strong focus:outline-none"
             >
               {text}
               {option === value && <Icon name="check" />}

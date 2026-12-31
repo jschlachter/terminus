@@ -12,9 +12,9 @@ export function DeleteDialog({ kind, title, pending, error, onConfirm, onClose }
   return (
     <Modal width="max-w-sm" onClose={onClose}>
       <div className="p-6">
-        <h2 className="text-lg font-semibold text-white mb-2">Delete {kind}?</h2>
-        <p className="text-sm text-gray-400 mb-6">
-          <span className="font-medium text-gray-200">{title}</span> will be permanently deleted. This action cannot be undone.
+        <h2 className="text-lg font-semibold text-ink-strong mb-2">Delete {kind}?</h2>
+        <p className="text-sm text-ink-muted mb-6">
+          <span className="font-medium text-ink">{title}</span> will be permanently deleted. This action cannot be undone.
         </p>
         {error && <ErrorAlert message={error.message} />}
         <div className="flex justify-end gap-3">
@@ -23,7 +23,7 @@ export function DeleteDialog({ kind, title, pending, error, onConfirm, onClose }
             type="button"
             disabled={pending}
             onClick={onConfirm}
-            className="px-4 py-2 text-sm rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold transition-colors"
+            className="px-4 py-2 text-sm rounded-lg bg-red-700 hover:bg-red-800 text-white font-semibold transition-colors"
           >
             {pending ? 'Deleting…' : 'Delete'}
           </button>

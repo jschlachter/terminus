@@ -13,31 +13,31 @@ export const accents = {
     bar: 'bg-indigo-500',
     ring: 'focus:ring-indigo-500',
     ringWithin: 'focus-within:ring-indigo-500',
-    button: 'bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 focus:ring-indigo-500',
-    pill: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
-    pillButton: 'text-indigo-300/60 hover:text-indigo-200',
+    button: 'bg-indigo-700 hover:bg-indigo-800 active:bg-indigo-900 focus:ring-indigo-500',
+    pill: 'bg-indigo-500/20 text-indigo-ink border-indigo-500/40',
+    pillButton: 'text-indigo-ink hover:text-ink-strong',
   },
   rose: {
     bar: 'bg-rose-500',
     ring: 'focus:ring-rose-500',
     ringWithin: 'focus-within:ring-rose-500',
-    button: 'bg-rose-600 hover:bg-rose-500 active:bg-rose-700 focus:ring-rose-500',
-    pill: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
-    pillButton: 'text-rose-300/60 hover:text-rose-200',
+    button: 'bg-rose-700 hover:bg-rose-800 active:bg-rose-900 focus:ring-rose-500',
+    pill: 'bg-rose-500/20 text-rose-ink border-rose-500/40',
+    pillButton: 'text-rose-ink hover:text-ink-strong',
   },
   amber: {
     bar: 'bg-amber-500',
     ring: 'focus:ring-amber-500',
     ringWithin: 'focus-within:ring-amber-500',
-    button: 'bg-amber-600 hover:bg-amber-500 active:bg-amber-700 focus:ring-amber-500',
-    pill: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-    pillButton: 'text-amber-300/60 hover:text-amber-200',
+    button: 'bg-amber-700 hover:bg-amber-800 active:bg-amber-900 focus:ring-amber-500',
+    pill: 'bg-amber-500/20 text-amber-ink border-amber-500/40',
+    pillButton: 'text-amber-ink hover:text-ink-strong',
   },
 };
 export type Accent = keyof typeof accents;
 
 const controlClass = (ring: string) =>
-  `w-full bg-gray-950 border border-gray-700 rounded-lg px-4 py-2.5 text-gray-100 placeholder-gray-600 focus:outline-none focus:ring-2 ${ring} focus:border-transparent transition-colors`;
+  `w-full bg-page border border-line-strong rounded-lg px-4 py-2.5 text-ink placeholder-ink-muted focus:outline-none focus:ring-2 ${ring} focus:border-transparent transition-colors`;
 
 export interface FieldProps {
   name: string;
@@ -50,10 +50,10 @@ export interface FieldProps {
 /** Labels the control whose ID is given. IDs come from useId, as a dialog can repeat the names in the form behind it. */
 export function Field({ id, label, hint, required, error, aside, children }: Omit<FieldProps, 'name'> & { id: string; aside?: ReactNode; children: ReactNode }) {
   const labelElement = (
-    <label htmlFor={id} className="block text-sm font-medium text-gray-300">
+    <label htmlFor={id} className="block text-sm font-medium text-ink">
       {label}
-      {required && <> <span className="text-red-400">*</span></>}
-      {hint && <> <span className="ml-1.5 text-gray-600 font-normal text-xs">{hint}</span></>}
+      {required && <> <span className="text-red-ink">*</span></>}
+      {hint && <> <span className="ml-1.5 text-ink-muted font-normal text-xs">{hint}</span></>}
     </label>
   );
   return (
@@ -63,7 +63,7 @@ export function Field({ id, label, hint, required, error, aside, children }: Omi
         {aside}
       </div>
       {children}
-      {error && <p id={`${id}-error`} className="mt-1.5 text-sm text-red-400">{error}</p>}
+      {error && <p id={`${id}-error`} className="mt-1.5 text-sm text-red-ink">{error}</p>}
     </div>
   );
 }
@@ -81,10 +81,9 @@ const controlProps = (id: string, { name, required, error }: FieldProps) => ({
 export function InputField({ ring, label, hint, error, ...input }: Shared & Omit<ComponentProps<'input'>, 'name'>) {
   const id = useId();
   const field = { name: input.name, label, hint, required: input.required, error };
-  const dark = input.type === 'date' || input.type === 'time' ? ' scheme-dark' : '';
   return (
     <Field {...field} id={id}>
-      <input type="text" {...input} {...controlProps(id, field)} className={controlClass(ring) + dark} />
+      <input type="text" {...input} {...controlProps(id, field)} className={controlClass(ring)} />
     </Field>
   );
 }
@@ -131,7 +130,7 @@ export function BodyField({ label, ...props }: { label: string; ring: string; pl
       hint="markdown supported"
       rows={16}
       className="py-3 font-mono text-sm leading-relaxed"
-      aside={<span className="text-xs text-gray-600 font-mono">*.md</span>}
+      aside={<span className="text-xs text-ink-muted font-mono">*.md</span>}
     />
   );
 }
@@ -168,7 +167,7 @@ export function FormCard({ accent, editing, submitLabel, pending, error, changed
       <UnsavedGuard isUnsaved={() => !mayLeave.current && (edited.current || changed)} />
       {error && <ErrorAlert message={hasFieldErrors ? 'Not saved. Check the highlighted fields.' : error.message} />}
       <form
-        className="rounded-2xl border border-gray-800 bg-gray-900/50 overflow-hidden shadow-xl"
+        className="rounded-2xl border border-line bg-surface/50 overflow-hidden shadow-xl"
         onChange={() => {
           edited.current = true;
         }}
@@ -181,7 +180,7 @@ export function FormCard({ accent, editing, submitLabel, pending, error, changed
         <div className="p-6 md:p-8 space-y-6">
           {editing && (
             <div className="flex items-center gap-2 mb-1">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-amber-400">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-amber-ink">
                 <Icon name="edit" className="w-3.5 h-3.5" />
                 {editing}
               </span>
@@ -195,14 +194,14 @@ export function FormCard({ accent, editing, submitLabel, pending, error, changed
                 allowLeaving();
                 onCancel();
               }}
-              className="text-sm text-gray-500 hover:text-gray-300 transition-colors"
+              className="text-sm text-ink-muted hover:text-ink-strong transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={pending}
-              className={`inline-flex items-center gap-2 text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed ${color.button}`}
+              className={`inline-flex items-center gap-2 text-white text-sm font-semibold px-6 py-2.5 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface disabled:opacity-50 disabled:cursor-not-allowed ${color.button}`}
             >
               {pending ? <Spinner /> : <Icon name="check" />}
               {submitLabel}
@@ -214,7 +213,7 @@ export function FormCard({ accent, editing, submitLabel, pending, error, changed
   );
 }
 
-export const Divider = () => <div className="border-t border-gray-800" />;
+export const Divider = () => <div className="border-t border-line" />;
 
 /** Reads trimmed text from a form; blank becomes undefined, so it is left out of the request. */
 export const optional = <T extends string = string>(data: FormData, name: string) =>

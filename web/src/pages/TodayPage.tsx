@@ -34,17 +34,17 @@ function Today() {
 
   return (
     <>
-      <span className="inline-flex items-center gap-1.5 mb-3 text-xs font-semibold uppercase tracking-widest text-indigo-400">
+      <span className="inline-flex items-center gap-1.5 mb-3 text-xs font-semibold uppercase tracking-widest text-indigo-ink">
         <Icon name="clock" className="w-3.5 h-3.5" />
         Today
       </span>
-      <h1 className="text-4xl font-bold tracking-tight text-white mb-8">
+      <h1 className="text-4xl font-bold tracking-tight text-ink-strong mb-8">
         {formatDate(date, { weekday: 'long', month: 'long', day: 'numeric' })}
       </h1>
 
       <Section title="Events" link={<Link to="/calendar" className={linkClass}>Calendar →</Link>} query={events}>
         {remaining?.length ? (
-          <ul className="rounded-2xl border border-gray-800 overflow-hidden divide-y divide-gray-800/40 bg-gray-900/20">
+          <ul className="rounded-2xl border border-line overflow-hidden divide-y divide-line bg-surface/20">
             {remaining.map(event => <EventRow key={event.id} event={event} started={event.startTime <= now} back="/" />)}
           </ul>
         ) : (
@@ -56,11 +56,11 @@ function Today() {
         {myName ? (
           <>
             <div className="flex items-baseline justify-between gap-4 mb-2">
-              <h3 className="text-sm font-semibold text-gray-300">Assigned to you</h3>
+              <h3 className="text-sm font-semibold text-ink">Assigned to you</h3>
               <Link to={`/issues?${new URLSearchParams({ assignee: myName })}`} className={linkClass}>All my issues →</Link>
             </div>
             <IssueRows issues={attention.filter(isMine)} today={date} />
-            <h3 className="text-sm font-semibold text-gray-300 mt-5 mb-2">Everyone else</h3>
+            <h3 className="text-sm font-semibold text-ink mt-5 mb-2">Everyone else</h3>
             <IssueRows issues={attention.filter(issue => !isMine(issue))} today={date} />
           </>
         ) : (
@@ -70,14 +70,14 @@ function Today() {
 
       <Section title="Recently changed" query={issues}>
         {issues.data?.length ? (
-          <ul className="divide-y divide-gray-800/60">
+          <ul className="divide-y divide-line">
             {recentlyChanged(issues.data).map(issue => (
               <li key={issue.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
                 <StatusBadge status={issue.status} />
-                <Link to={`/issues/${issue.id}`} state={back} className="flex-1 min-w-0 wrap-anywhere text-gray-200 hover:text-white hover:underline">
+                <Link to={`/issues/${issue.id}`} state={back} className="flex-1 min-w-0 wrap-anywhere text-ink hover:text-ink-strong hover:underline">
                   {issue.title}
                 </Link>
-                <span className="text-xs text-gray-400">
+                <span className="text-xs text-ink-muted">
                   {issue.createdAt === issue.updatedAt ? 'Added' : 'Updated'} {timeAgo(issue.updatedAt)}
                 </span>
               </li>
@@ -91,7 +91,7 @@ function Today() {
   );
 }
 
-const linkClass = 'shrink-0 text-sm text-rose-400 hover:text-rose-300 transition-colors';
+const linkClass = 'shrink-0 text-sm text-rose-ink hover:underline';
 
 /** A titled part of the page. It loads and fails on its own, and keeps its last data if a refresh fails. */
 function Section({ title, link, query, children }: {
@@ -103,17 +103,17 @@ function Section({ title, link, query, children }: {
   return (
     <section aria-label={title} className="mb-10">
       <div className="flex items-baseline justify-between gap-4 mb-3">
-        <h2 className="text-lg font-semibold text-white">{title}</h2>
+        <h2 className="text-lg font-semibold text-ink-strong">{title}</h2>
         {link}
       </div>
       <div role="status">
         {query.data !== undefined && (query.error || query.isPaused) && (
-          <p className="mb-3 text-sm text-amber-300">Couldn’t refresh. This may be out of date.</p>
+          <p className="mb-3 text-sm text-amber-ink">Couldn’t refresh. This may be out of date.</p>
         )}
       </div>
       {/* Not LoadStatus, whose error scrolls into view and would move the rest of the page. */}
       {query.data !== undefined ? children : query.error ? (
-        <p role="alert" className="text-sm text-red-300">{query.error.message}</p>
+        <p role="alert" className="text-sm text-red-ink">{query.error.message}</p>
       ) : (
         <Nothing>Loading…</Nothing>
       )}
@@ -130,4 +130,4 @@ function IssueRows({ issues, today }: { issues: Issue[]; today: string }) {
   );
 }
 
-const Nothing = ({ children }: { children: ReactNode }) => <p className="text-sm text-gray-400">{children}</p>;
+const Nothing = ({ children }: { children: ReactNode }) => <p className="text-sm text-ink-muted">{children}</p>;

@@ -23,7 +23,7 @@ export function Modal({ label, width, onClose, children }: { label?: string; wid
         e.preventDefault(); // The click would take focus from where closing returns it.
         onClose();
       }}
-      className={`rounded-2xl border border-gray-700 bg-gray-900 text-gray-100 p-0 shadow-2xl backdrop:bg-black/60 ${width} w-full mx-auto`}
+      className={`rounded-2xl border border-line-strong bg-surface text-ink p-0 shadow-2xl backdrop:bg-black/60 ${width} w-full mx-auto`}
     >
       {children}
     </dialog>
@@ -35,7 +35,7 @@ export function CancelButton({ onClick, children = 'Cancel' }: { onClick: () => 
     <button
       type="button"
       onClick={onClick}
-      className="px-4 py-2 text-sm rounded-lg border border-gray-700 text-gray-300 hover:bg-gray-800 transition-colors"
+      className="px-4 py-2 text-sm rounded-lg border border-line-strong text-ink hover:bg-raised transition-colors"
     >
       {children}
     </button>

@@ -81,7 +81,7 @@ export function QuickAdd({ draft, onChange }: { draft: IssueDraft; onChange: (dr
           if (!saving.current) save.reset(); // An old error may not fit the draft anymore.
           setOpen(true);
         }}
-        className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-lg transition-colors"
+        className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap bg-rose-700 hover:bg-rose-800 text-white px-3 py-1.5 rounded-lg transition-colors"
       >
         <Icon name="plus" />
         New issue
@@ -136,7 +136,7 @@ function QuickAddDialog({ draft, reporter, titleRef, pending, error, onChange, o
     <Modal label="New issue" width="max-w-xl" onClose={onClose}>
       <div className="h-1 w-full bg-rose-500 rounded-t-2xl" />
       <div className="p-6">
-        <h2 className="text-lg font-semibold text-white mb-5">New issue</h2>
+        <h2 className="text-lg font-semibold text-ink-strong mb-5">New issue</h2>
         <form
           className="space-y-4"
           onSubmit={e => {
@@ -150,11 +150,11 @@ function QuickAddDialog({ draft, reporter, titleRef, pending, error, onChange, o
             <NameField {...field('assignee')} label="Assignee" />
           </div>
           <InputField {...field('dueDate')} label="Due date" type="date" />
-          {reporter && <p className="text-sm text-gray-400 wrap-anywhere">Reported by {reporter}</p>}
+          {reporter && <p className="text-sm text-ink-muted wrap-anywhere">Reported by {reporter}</p>}
           {error && <ErrorAlert message={Object.keys(errors).length > 0 ? 'Not saved. Check the highlighted fields.' : error.message} />}
           <MessageRegion />
           <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-            <button type="button" onClick={onMoreDetails} className="mr-auto text-sm text-gray-400 hover:text-gray-200 transition-colors">
+            <button type="button" onClick={onMoreDetails} className="mr-auto text-sm text-ink-muted hover:text-ink-strong transition-colors">
               More details
             </button>
             <CancelButton onClick={onClose} />
@@ -163,14 +163,14 @@ function QuickAddDialog({ draft, reporter, titleRef, pending, error, onChange, o
               type="button"
               aria-disabled={pending}
               onClick={e => e.currentTarget.form!.reportValidity() && onSubmit(true)}
-              className="px-4 py-2 text-sm rounded-lg border border-rose-500/40 text-rose-300 hover:bg-rose-500/10 font-semibold transition-colors aria-disabled:opacity-50"
+              className="px-4 py-2 text-sm rounded-lg border border-rose-500/40 text-rose-ink hover:bg-rose-500/10 font-semibold transition-colors aria-disabled:opacity-50"
             >
               Save and add another
             </button>
             <button
               type="submit"
               aria-disabled={pending}
-              className="inline-flex items-center gap-2 px-5 py-2 text-sm rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold transition-colors aria-disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2 text-sm rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-semibold transition-colors aria-disabled:opacity-50"
             >
               {pending ? <Spinner /> : <Icon name="check" />}
               Save

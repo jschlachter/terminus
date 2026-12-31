@@ -49,8 +49,8 @@ export function ResolveDialog({ issue, onResolved, onClose }: {
       <div className="h-1 w-full bg-emerald-500 rounded-t-2xl" />
       <div className="p-6">
         <div className="flex items-center gap-2 mb-5">
-          <Icon name="checkCircle" className="w-5 h-5 text-emerald-400 shrink-0" />
-          <h2 className="text-lg font-semibold text-white">Resolve issue</h2>
+          <Icon name="checkCircle" className="w-5 h-5 text-emerald-ink shrink-0" />
+          <h2 className="text-lg font-semibold text-ink-strong">Resolve issue</h2>
         </div>
         <form
           className="space-y-4"
@@ -73,7 +73,7 @@ export function ResolveDialog({ issue, onResolved, onClose }: {
                 isConflict(save.error) ? (
                   <>
                     Not saved: this issue has just changed. Check the{' '}
-                    <a href={`/issues/${issue.id}`} target="_blank" className="underline hover:text-red-200">latest version</a>{' '}
+                    <a href={`/issues/${issue.id}`} target="_blank" className="underline hover:text-ink-strong">latest version</a>{' '}
                     (opens in a new tab), then try again.
                   </>
                 ) : save.error.message
@@ -85,7 +85,7 @@ export function ResolveDialog({ issue, onResolved, onClose }: {
             <button
               type="submit"
               disabled={save.isPending}
-              className="inline-flex items-center gap-2 px-5 py-2 text-sm rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 px-5 py-2 text-sm rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {save.isPending ? <Spinner /> : <Icon name="check" />}
               Mark as Resolved

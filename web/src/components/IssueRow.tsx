@@ -28,7 +28,7 @@ export function IssueRow({ issue, today, state, id, children = <StatusBadge stat
   return (
     <li
       id={id}
-      className="relative rounded-xl border border-gray-800 bg-gray-900/50 hover:border-gray-700 hover:bg-gray-900 transition-colors px-4 py-2.5 group"
+      className="relative rounded-xl border border-line bg-surface/50 hover:border-line-strong hover:bg-surface transition-colors px-4 py-2.5 group"
     >
       <div className="flex flex-wrap items-start gap-2 mb-1">
         {children}
@@ -36,19 +36,19 @@ export function IssueRow({ issue, today, state, id, children = <StatusBadge stat
         <Link
           to={`/issues/${issue.id}`}
           state={state}
-          className="flex-1 min-w-0 wrap-anywhere text-sm font-semibold text-gray-100 group-hover:text-white transition-colors leading-snug pt-0.5 outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 after:outline-rose-500"
+          className="flex-1 min-w-0 wrap-anywhere text-sm font-semibold text-ink group-hover:text-ink-strong transition-colors leading-snug pt-0.5 outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 after:outline-rose-500"
         >
           {issue.title}
         </Link>
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
         <span>#{issue.id}</span>
         {issue.priority && (
           <span className={`px-2 rounded-full border font-semibold capitalize ${issuePriorities[issue.priority]}`}>{issue.priority}</span>
         )}
         {issue.category && <span>{issueCategories[issue.category].label}</span>}
         <span className="min-w-0 wrap-anywhere">{issue.assignee ?? 'Unassigned'}</span>
-        {due && (isOverdue(issue, today) ? <span className="font-semibold text-red-300">Overdue, {due}</span> : <span>Due {due}</span>)}
+        {due && (isOverdue(issue, today) ? <span className="font-semibold text-red-ink">Overdue, {due}</span> : <span>Due {due}</span>)}
       </div>
     </li>
   );
