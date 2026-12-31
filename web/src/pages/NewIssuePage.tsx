@@ -2,7 +2,7 @@ import { useLocation, useNavigate, useOutletContext } from 'react-router';
 import { Icon } from '../components/Icon';
 import { IssueForm } from '../components/IssueForm';
 import type { LayoutContext } from '../components/Layout';
-import { BackLink } from '../components/page';
+import { BackLink, PageTitle } from '../components/page';
 import type { IssueDraft } from '../components/QuickAdd';
 
 export function NewIssuePage() {
@@ -13,6 +13,7 @@ export function NewIssuePage() {
   const draft = (state as { draft?: IssueDraft } | null)?.draft;
   return (
     <>
+      <PageTitle>New issue</PageTitle>
       <div className="flex mb-8"><BackLink to="/issues">Back to issues</BackLink></div>
       <div className="mb-8">
         <div className="flex items-center gap-2 mb-3">

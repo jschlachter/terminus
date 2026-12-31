@@ -7,7 +7,7 @@ import { Icon } from '../components/Icon';
 import { IssueRow } from '../components/IssueRow';
 import { useMessage } from '../components/Message';
 import { MyNameDialog } from '../components/MyName';
-import { backTo, LoadStatus } from '../components/page';
+import { backTo, LoadStatus, PageTitle } from '../components/page';
 import { StatusMenu } from '../components/QuickEdit';
 import { ResolveDialog } from '../components/ResolveDialog';
 import { today } from '../dates';
@@ -117,6 +117,7 @@ export function IssueListPage() {
 
   return (
     <>
+      <PageTitle>Issues</PageTitle>
       <div className="mb-6">
         <div className="flex items-center justify-between gap-2 mb-3">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-rose-ink">

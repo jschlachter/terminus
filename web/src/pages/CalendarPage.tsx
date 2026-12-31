@@ -6,7 +6,7 @@ import { type Event, eventsQuery, issuesQuery } from '../api';
 import { EventRow } from '../components/EventRow';
 import { Icon } from '../components/Icon';
 import { IssueRow } from '../components/IssueRow';
-import { backTo, LoadStatus, Nothing, Section } from '../components/page';
+import { backTo, LoadStatus, Nothing, PageTitle, Section } from '../components/page';
 import { WeekPicker } from '../components/WeekPicker';
 import { formatDate, formatDays, isDate, today, weekOf } from '../dates';
 import { dueBetween } from '../issues';
@@ -46,6 +46,7 @@ export function CalendarPage() {
 
   return (
     <>
+      <PageTitle>{`Calendar: ${label}`}</PageTitle>
       <div className="mb-8">
         <div className="flex items-center justify-between gap-2 mb-3">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-indigo-ink">

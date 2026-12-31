@@ -4,6 +4,9 @@ import { Icon, type IconName } from './Icon';
 
 // Small pieces shared by the pages.
 
+/** The page's name in browser tabs and history. Until a page renders one, index.html's title shows. */
+export const PageTitle = ({ children }: { children: string }) => <title>{`${children} · Terminus`}</title>;
+
 /** Link state for opening an item from a page, so that the item can link back to it. */
 export const backTo = (path: string) => ({ back: path });
 

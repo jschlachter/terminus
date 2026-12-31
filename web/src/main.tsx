@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { ApiError } from './api';
 import { Layout } from './components/Layout';
+import { Nothing, PageTitle } from './components/page';
 import './index.css';
 import { CalendarPage } from './pages/CalendarPage';
 import { EventPage } from './pages/EventPage';
@@ -31,7 +32,7 @@ const router = createBrowserRouter([
       { path: '/issues', element: <IssueListPage /> },
       { path: '/issues/new', element: <NewIssuePage /> },
       { path: '/issues/:id', element: <IssuePage /> },
-      { path: '*', element: <p className="text-sm text-ink-muted">Page not found.</p> },
+      { path: '*', element: <><PageTitle>Page not found</PageTitle><Nothing>Page not found.</Nothing></> },
     ],
   },
 ]);

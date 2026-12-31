@@ -211,3 +211,12 @@ test('My issues asks for a name first, and filters once one is saved', async () 
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(myIssues().getAttribute('aria-pressed')).toBe('true');
 });
+
+test('the tab is titled after the list, then the issue, and the list again after going back', async () => {
+  const { user, router } = open('/issues');
+  await waitFor(() => expect(document.title).toBe('Issues · Terminus'));
+  await user.click(await screen.findByRole('link', { name: 'Printer jam' }));
+  await waitFor(() => expect(document.title).toBe('#2 Printer jam · Terminus'));
+  await act(() => router.navigate(-1));
+  await waitFor(() => expect(document.title).toBe('Issues · Terminus'));
+});

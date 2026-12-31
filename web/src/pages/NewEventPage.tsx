@@ -1,7 +1,7 @@
 import { useNavigate, useSearchParams } from 'react-router';
 import { EventForm } from '../components/EventForm';
 import { Icon } from '../components/Icon';
-import { BackLink } from '../components/page';
+import { BackLink, PageTitle } from '../components/page';
 import { isDate } from '../dates';
 
 export function NewEventPage() {
@@ -12,6 +12,7 @@ export function NewEventPage() {
   const calendar = isDate(week) ? `/calendar?date=${week}` : '/calendar';
   return (
     <>
+      <PageTitle>New event</PageTitle>
       <div className="flex mb-8"><BackLink to={calendar}>Back to calendar</BackLink></div>
       <div className="mb-8">
         <div className="flex items-center gap-2 mb-3">
