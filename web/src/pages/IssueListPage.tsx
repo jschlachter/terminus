@@ -23,8 +23,16 @@ const statusOptions = {
   all: 'All statuses',
 };
 
-// Stands for no assignee parameter, because an empty one means unassigned.
-const everyone = '*';
+const priorityOptions = {
+  critical: 'Critical',
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+  '': 'No priority',
+};
+
+// Stands for no priority or assignee parameter, because an empty one means none is set.
+const any = '*';
 
 export function IssueListPage() {
   // Render after every refresh, even one without changes, so that issues become overdue at midnight.
@@ -41,15 +49,18 @@ export function IssueListPage() {
   const back = backTo(params.size ? `/issues?${params}` : '/issues');
 
   const status = params.get('status') ?? '';
+  const priority = params.get('priority');
   const search = params.get('q') ?? '';
   const filters: IssueFilters = {
     status: status && Object.hasOwn(statusOptions, status) ? (status as IssueFilters['status']) : undefined,
+    priority: priority !== null && Object.hasOwn(priorityOptions, priority) ? (priority as IssueFilters['priority']) : undefined,
     assignee: params.get('assignee') ?? undefined,
     search,
   };
   const mine = myName !== undefined && filters.assignee?.toLowerCase() === myName.toLowerCase();
   const newest = params.get('sort') === 'newest';
-  const filtered = filters.status !== undefined || filters.assignee !== undefined || search.trim() !== '';
+  const filtered =
+    filters.status !== undefined || filters.priority !== undefined || filters.assignee !== undefined || search.trim() !== '';
 
   /** Sets URL parameters, or removes those that are undefined. */
   const update = (changes: Record<string, string | undefined>, replace = false) => {
@@ -62,7 +73,7 @@ export function IssueListPage() {
   };
 
   const clear = () => {
-    update({ status: undefined, assignee: undefined, q: undefined });
+    update({ status: undefined, priority: undefined, assignee: undefined, q: undefined });
     searchBox.current?.focus(); // The button that was pressed goes away.
   };
 
@@ -97,8 +108,8 @@ export function IssueListPage() {
   const shown = newest ? sortNewest(matching) : sortByAttention(matching, now);
 
   const assignees = assigneesOf(issues ?? []);
-  let assignee = filters.assignee ?? everyone;
-  if (assignee && assignee !== everyone) {
+  let assignee = filters.assignee ?? any;
+  if (assignee && assignee !== any) {
     const known = assignees.find(name => name.toLowerCase() === assignee.toLowerCase());
     if (known) assignee = known;
     else assignees.push(assignee); // A bookmarked name that has no issues now.
@@ -123,7 +134,7 @@ export function IssueListPage() {
         <h1 className="text-4xl font-bold tracking-tight text-white">Issue Tracker</h1>
       </div>
 
-      <div role="search" className="grid grid-cols-2 sm:flex gap-2">
+      <div role="search" className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
         <input
           ref={searchBox}
           type="search"
@@ -131,13 +142,17 @@ export function IssueListPage() {
           placeholder="Search issues"
           defaultValue={search}
           onChange={e => update({ q: e.target.value.trim() ? e.target.value : undefined }, true)}
-          className={`${controlClass} col-span-2 grow min-w-0 placeholder-gray-400 scheme-dark`}
+          className={`${controlClass} col-span-2 sm:basis-full min-w-0 placeholder-gray-400 scheme-dark`}
         />
         <Select label="Status" value={filters.status ?? ''} onChange={value => update({ status: value || undefined })}>
           {Object.entries(statusOptions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </Select>
-        <Select label="Assignee" value={assignee} onChange={value => update({ assignee: value === everyone ? undefined : value })}>
-          <option value={everyone}>Everyone</option>
+        <Select label="Priority" value={filters.priority ?? any} onChange={value => update({ priority: value === any ? undefined : value })}>
+          <option value={any}>All priorities</option>
+          {Object.entries(priorityOptions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </Select>
+        <Select label="Assignee" value={assignee} onChange={value => update({ assignee: value === any ? undefined : value })}>
+          <option value={any}>Everyone</option>
           <option value="">Unassigned</option>
           {assignees.map(name => <option key={name}>{name}</option>)}
         </Select>
@@ -149,7 +164,7 @@ export function IssueListPage() {
           type="button"
           aria-pressed={mine}
           onClick={() => (myName ? update({ assignee: mine ? undefined : myName }) : setNaming(true))}
-          className="shrink-0 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-300 hover:bg-gray-800 aria-pressed:bg-rose-500/20 aria-pressed:border-rose-500/40 aria-pressed:text-rose-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 transition-colors"
+          className="col-span-2 shrink-0 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-300 hover:bg-gray-800 aria-pressed:bg-rose-500/20 aria-pressed:border-rose-500/40 aria-pressed:text-rose-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 transition-colors"
         >
           My issues
         </button>
@@ -214,7 +229,7 @@ function Select({ label, value, onChange, children }: {
   children: ReactNode;
 }) {
   return (
-    <select aria-label={label} value={value} onChange={e => onChange(e.target.value)} className={`${controlClass} min-w-0 sm:max-w-44`}>
+    <select aria-label={label} value={value} onChange={e => onChange(e.target.value)} className={`${controlClass} min-w-0 sm:grow sm:max-w-44`}>
       {children}
     </select>
   );
