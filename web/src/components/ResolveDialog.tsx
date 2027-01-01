@@ -1,4 +1,4 @@
-import { isConflict, type Issue, useSaveIssue } from '../api';
+import { isConflict, type Issue, useMe, useSaveIssue } from '../api';
 import { today } from '../dates';
 import { resolutionTypes } from '../styles';
 import { fieldErrors, InputField, optional, SelectField, TextAreaField } from './fields';
@@ -25,6 +25,7 @@ export function ResolveDialog({ issue, onResolved, onClose }: {
   onResolved: (issue: Issue) => void;
   onClose: () => void;
 }) {
+  const { timeZone } = useMe();
   const save = useSaveIssue(issue.id);
   const errors = fieldErrors(save.error);
   const ring = 'focus:ring-emerald-500';
@@ -61,7 +62,7 @@ export function ResolveDialog({ issue, onResolved, onClose }: {
         >
           {/* A reopened issue keeps its resolution, so start from that. */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <InputField name="resolvedDate" label="Date resolved" type="date" required ring={ring} error={errors.resolvedDate} defaultValue={issue.resolvedDate ?? today()} />
+            <InputField name="resolvedDate" label="Date resolved" type="date" required ring={ring} error={errors.resolvedDate} defaultValue={issue.resolvedDate ?? today(timeZone)} />
             <InputField name="resolvedBy" label="Resolved by" ring={ring} error={errors.resolvedBy} defaultValue={issue.resolvedBy ?? issue.assignee} placeholder="Name or team…" />
           </div>
           <SelectField name="resolutionType" label="Resolution type" ring={ring} error={errors.resolutionType} defaultValue={issue.resolutionType} options={typeOptions} />

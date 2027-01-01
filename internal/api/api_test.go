@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/jschlachter/terminus/internal/db/dbtest"
 )
@@ -50,11 +51,20 @@ func call[T any](t *testing.T, h http.Handler, method, path, body string, status
 }
 
 func eventJSON(title, date, start, end string) string {
-	return fmt.Sprintf(`{"title":%q,"date":%q,"startTime":%q,"endTime":%q}`, title, date, start, end)
+	return zonedEventJSON(title, date, start, date, end, Central)
+}
+
+func zonedEventJSON(title, date, start, endDate, end, zone string) string {
+	return fmt.Sprintf(`{"title":%q,"date":%q,"startTime":%q,"endDate":%q,"endTime":%q,"timeZone":%q}`, title, date, start, endDate, end, zone)
 }
 
 func eventUpdateJSON(title, date, start, end string, updatedAt time.Time) string {
-	return fmt.Sprintf(`{"title":%q,"date":%q,"startTime":%q,"endTime":%q,"updatedAt":%q}`, title, date, start, end, updatedAt.Format(time.RFC3339Nano))
+	return asUpdate(eventJSON(title, date, start, end), updatedAt)
+}
+
+// asUpdate adds updatedAt to the JSON of an event.
+func asUpdate(event string, updatedAt time.Time) string {
+	return fmt.Sprintf(`%s,"updatedAt":%q}`, strings.TrimSuffix(event, "}"), updatedAt.Format(time.RFC3339Nano))
 }
 
 func TestEventCRUD(t *testing.T) {
@@ -64,8 +74,8 @@ func TestEventCRUD(t *testing.T) {
 		t.Fatalf("empty list = %v, want []", got)
 	}
 
-	created := call[Event](t, h, "POST", "/api/events", `{"title":" Demo ","date":"2026-07-16","startTime":"10:00","endTime":"11:00","location":"Zoom","category":"meeting","description":"Live","body":"## Agenda\n"}`, 201)
-	want := EventInput{Title: "Demo", Date: "2026-07-16", StartTime: "10:00", EndTime: "11:00", Location: "Zoom", Category: "meeting", Description: "Live", Body: "## Agenda"}
+	created := call[Event](t, h, "POST", "/api/events", `{"title":" Demo ","date":"2026-07-16","startTime":"10:00","endDate":"2026-07-16","endTime":"11:00","timeZone":"America/Chicago","location":"Zoom","category":"meeting","description":"Live","body":"## Agenda\n"}`, 201)
+	want := EventInput{Title: "Demo", Date: "2026-07-16", StartTime: "10:00", EndDate: "2026-07-16", EndTime: "11:00", TimeZone: Central, Location: "Zoom", Category: "meeting", Description: "Live", Body: "## Agenda"}
 	if created.EventInput != want {
 		t.Fatalf("created %+v, want %+v", created.EventInput, want)
 	}
@@ -76,7 +86,7 @@ func TestEventCRUD(t *testing.T) {
 	}
 
 	call[Event](t, h, "PUT", path, eventUpdateJSON("Moved", "2026-07-17", "12:00", "12:30", created.UpdatedAt), 200)
-	want = EventInput{Title: "Moved", Date: "2026-07-17", StartTime: "12:00", EndTime: "12:30"}
+	want = EventInput{Title: "Moved", Date: "2026-07-17", StartTime: "12:00", EndDate: "2026-07-17", EndTime: "12:30", TimeZone: Central}
 	if got := call[Event](t, h, "GET", path, "", 200); got.EventInput != want {
 		t.Fatalf("updated %+v, want %+v", got.EventInput, want)
 	}
@@ -199,10 +209,15 @@ func TestRejectedInput(t *testing.T) {
 	h := signedIn(t, dbtest.New(t))
 	tests := []struct{ name, path, body, location string }{
 		{"blank event title", "/api/events", eventJSON("  ", "2026-07-16", "10:00", "11:00"), "body.title"},
-		{"impossible event date", "/api/events", eventJSON("A", "2026-02-30", "10:00", "11:00"), "body.date"},
+		{"impossible event date", "/api/events", zonedEventJSON("A", "2026-02-30", "10:00", "2026-03-01", "11:00", Central), "body.date"},
 		{"bad start time", "/api/events", eventJSON("A", "2026-07-16", "25:00", "11:00"), "body.startTime"},
 		{"end before start", "/api/events", eventJSON("A", "2026-07-16", "11:00", "10:00"), "body.endTime"},
-		{"unknown event category", "/api/events", `{"title":"A","date":"2026-07-16","startTime":"10:00","endTime":"11:00","category":"party"}`, "body.category"},
+		{"end at the start", "/api/events", eventJSON("A", "2026-07-16", "11:00", "11:00"), "body.endTime"},
+		{"end on an earlier day", "/api/events", zonedEventJSON("A", "2026-07-16", "11:00", "2026-07-15", "12:00", Central), "body.endDate"},
+		{"longer than 24 hours", "/api/events", zonedEventJSON("A", "2026-07-16", "11:00", "2026-07-17", "11:01", Central), "body.endDate"},
+		{"unknown time zone", "/api/events", zonedEventJSON("A", "2026-07-16", "10:00", "2026-07-16", "11:00", "Mars/Olympus"), "body.timeZone"},
+		{"server's time zone", "/api/events", zonedEventJSON("A", "2026-07-16", "10:00", "2026-07-16", "11:00", "Local"), "body.timeZone"},
+		{"unknown event category", "/api/events", `{"title":"A","date":"2026-07-16","startTime":"10:00","endDate":"2026-07-16","endTime":"11:00","timeZone":"America/Chicago","category":"party"}`, "body.category"},
 		{"blank issue title", "/api/issues", `{"title":"","date":"2026-07-16","status":"open"}`, "body.title"},
 		{"unknown status", "/api/issues", `{"title":"A","date":"2026-07-16","status":"done"}`, "body.status"},
 		{"bad due date", "/api/issues", `{"title":"A","date":"2026-07-16","status":"open","dueDate":"soon"}`, "body.dueDate"},
@@ -238,6 +253,132 @@ func TestEventTimesAreCentral(t *testing.T) {
 		}
 		if got := startsAt.UTC().Format(time.RFC3339); got != wantUTC {
 			t.Errorf("%s stored as %s, want %s", date, got, wantUTC)
+		}
+	}
+}
+
+// inZone returns a handler whose requests come from a new user in a time zone.
+func inZone(t *testing.T, pool *pgxpool.Pool, username, zone string) http.Handler {
+	t.Helper()
+	h := New(pool, testDist, "")
+	body := strings.Replace(registerJSON(username, username+"@example.com"), "{", fmt.Sprintf(`{"timeZone":%q,`, zone), 1)
+	return withSession(h, startSession(t, h, "/api/auth/register", body))
+}
+
+// when returns an event's dates and times.
+func when(e Event) string {
+	return fmt.Sprintf("%s %s to %s %s %s", e.Date, e.StartTime, e.EndDate, e.EndTime, e.TimeZone)
+}
+
+func TestEventsAreShownInTheAccountsZone(t *testing.T) {
+	pool := dbtest.New(t)
+	chicago := signedIn(t, pool)
+	newYork := inZone(t, pool, "ana", "America/New_York")
+	kolkata := inZone(t, pool, "raj", "Asia/Kolkata")
+	for _, tt := range []struct{ date, newYork, kolkata string }{
+		{"2026-01-15", "2026-01-15 22:00 to 2026-01-16 00:00 America/New_York", "2026-01-16 08:30 to 2026-01-16 10:30 Asia/Kolkata"},
+		{"2026-07-15", "2026-07-15 22:00 to 2026-07-16 00:00 America/New_York", "2026-07-16 07:30 to 2026-07-16 09:30 Asia/Kolkata"},
+	} {
+		created := call[Event](t, chicago, "POST", "/api/events", eventJSON("A", tt.date, "21:00", "23:00"), 201)
+		path := fmt.Sprintf("/api/events/%d", created.ID)
+		for want, h := range map[string]http.Handler{tt.newYork: newYork, tt.kolkata: kolkata} {
+			seen := call[Event](t, h, "GET", path, "", 200)
+			if when(seen) != want {
+				t.Errorf("seen at %s, want %s", when(seen), want)
+			}
+			// Saving what was read must not move the event.
+			body := asUpdate(zonedEventJSON("A", seen.Date, seen.StartTime, seen.EndDate, seen.EndTime, seen.TimeZone), seen.UpdatedAt)
+			if saved := call[Event](t, h, "PUT", path, body, 200); when(saved) != want {
+				t.Errorf("saving returned %s, want %s", when(saved), want)
+			}
+			if got := call[Event](t, chicago, "GET", path, "", 200); when(got) != when(created) {
+				t.Errorf("saving moved the event to %s, want %s", when(got), when(created))
+			}
+		}
+	}
+}
+
+func TestEventIsReadInTheZoneSentWithIt(t *testing.T) {
+	h := signedIn(t, dbtest.New(t))
+	event := call[Event](t, h, "POST", "/api/events", eventJSON("A", "2026-07-15", "21:00", "23:00"), 201)
+	// The zone changes while a form with this event is open.
+	call[User](t, h, "PATCH", "/api/me", `{"timeZone":"Asia/Kolkata"}`, 200)
+	saved := call[Event](t, h, "PUT", fmt.Sprintf("/api/events/%d", event.ID), eventUpdateJSON("B", "2026-07-15", "21:00", "23:00", event.UpdatedAt), 200)
+	if want := "2026-07-16 07:30 to 2026-07-16 09:30 Asia/Kolkata"; when(saved) != want {
+		t.Errorf("saved as %s, want %s", when(saved), want)
+	}
+}
+
+func TestEventCanLast24Hours(t *testing.T) {
+	h := signedIn(t, dbtest.New(t))
+	event := call[Event](t, h, "POST", "/api/events", zonedEventJSON("A", "2026-07-16", "11:00", "2026-07-17", "11:00", Central), 201)
+	if want := "2026-07-16 11:00 to 2026-07-17 11:00 America/Chicago"; when(event) != want {
+		t.Errorf("created %s, want %s", when(event), want)
+	}
+}
+
+func TestListEventsFollowsTheAccountsDays(t *testing.T) {
+	for _, tt := range []struct {
+		name, zone, day string
+		starts, want    []string // In UTC.
+	}{
+		{"ahead of UTC", "Asia/Kolkata", "2026-07-15",
+			[]string{"2026-07-14 18:29", "2026-07-14 18:30", "2026-07-15 18:29", "2026-07-15 18:30"},
+			[]string{"2026-07-14 18:30", "2026-07-15 18:29"}},
+		{"a day of 23 hours", "America/New_York", "2026-03-08",
+			[]string{"2026-03-08 04:59", "2026-03-08 05:00", "2026-03-09 03:59", "2026-03-09 04:00"},
+			[]string{"2026-03-08 05:00", "2026-03-09 03:59"}},
+		{"a day of 25 hours", "America/New_York", "2026-11-01",
+			[]string{"2026-11-01 03:59", "2026-11-01 04:00", "2026-11-02 04:59", "2026-11-02 05:00"},
+			[]string{"2026-11-01 04:00", "2026-11-02 04:59"}},
+		{"a day before one without a midnight", "America/Santiago", "2026-09-05",
+			[]string{"2026-09-05 03:59", "2026-09-05 04:00", "2026-09-06 03:59", "2026-09-06 04:00"},
+			[]string{"2026-09-05 04:00", "2026-09-06 03:59"}},
+		{"a day without a midnight", "America/Santiago", "2026-09-06",
+			[]string{"2026-09-06 03:59", "2026-09-06 04:00", "2026-09-07 02:59", "2026-09-07 03:00"},
+			[]string{"2026-09-06 04:00", "2026-09-07 02:59"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			h := inZone(t, dbtest.New(t), "ana", tt.zone)
+			for _, start := range tt.starts {
+				const layout = time.DateOnly + " " + clockLayout
+				startsAt, err := time.Parse(layout, start)
+				if err != nil {
+					t.Fatal(err)
+				}
+				date, clock, _ := strings.Cut(start, " ")
+				endDate, endClock, _ := strings.Cut(startsAt.Add(time.Minute).Format(layout), " ")
+				call[Event](t, h, "POST", "/api/events", zonedEventJSON(start, date, clock, endDate, endClock, "UTC"), 201)
+			}
+			var got []string
+			for _, event := range call[[]Event](t, h, "GET", "/api/events?from="+tt.day+"&to="+tt.day, "", 200) {
+				got = append(got, event.Title)
+				if event.Date != tt.day {
+					t.Errorf("%s is listed on %s but dated %s", event.Title, tt.day, event.Date)
+				}
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestListEventsIncludesOneFromTheDayBefore(t *testing.T) {
+	h := signedIn(t, dbtest.New(t))
+	call[Event](t, h, "POST", "/api/events", zonedEventJSON("Until midnight", "2026-07-12", "22:00", "2026-07-13", "00:00", Central), 201)
+	call[Event](t, h, "POST", "/api/events", zonedEventJSON("Overnight", "2026-07-12", "22:00", "2026-07-13", "02:00", Central), 201)
+	for day, want := range map[string][]string{
+		"2026-07-12": {"Until midnight", "Overnight"},
+		"2026-07-13": {"Overnight"},
+		"2026-07-14": nil,
+	} {
+		var got []string
+		for _, event := range call[[]Event](t, h, "GET", "/api/events?from="+day+"&to="+day, "", 200) {
+			got = append(got, event.Title)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: got %v, want %v", day, got, want)
 		}
 	}
 }

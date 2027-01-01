@@ -86,10 +86,14 @@ function EventView({ event }: { event: Event }) {
           <h1 className="text-3xl md:text-4xl font-bold text-ink-strong tracking-tight leading-tight mb-6">{event.title}</h1>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <MetaItem icon="calendar" label="Date" accent={style.accent}>
-              <div className="text-sm text-ink">{formatLongDate(event.date)}</div>
+              <div className="text-sm text-ink">
+                {formatLongDate(event.date)}
+                {event.endDate !== event.date && ` – ${formatLongDate(event.endDate)}`}
+              </div>
             </MetaItem>
             <MetaItem icon="clock" label="Time" accent={style.accent}>
               <div className="text-sm text-ink tabular-nums">{event.startTime} – {event.endTime}</div>
+              <div className="text-xs text-ink-muted">{event.timeZone}</div>
             </MetaItem>
             {event.location && (
               <MetaItem icon="location" label="Location" accent={style.accent}>

@@ -81,7 +81,7 @@ test('Enter saves an open issue submitted today, closes the dialog and links to 
   expect(link.getAttribute('href')).toBe('/issues/1');
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(saved).toEqual([
-    { title: 'Printer jam', date: today(), status: 'open', priority: 'high', reporter: 'Sam Lee', assignee: 'Dev Team', dueDate: '2026-08-01' },
+    { title: 'Printer jam', date: today(sam.timeZone), status: 'open', priority: 'high', reporter: 'Sam Lee', assignee: 'Dev Team', dueDate: '2026-08-01' },
   ]);
 
   await user.click(openButton());

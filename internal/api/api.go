@@ -42,10 +42,10 @@ func register(mux *http.ServeMux, q *db.Queries, signupCode string) huma.API {
 	huma.DefaultArrayNullable = false
 
 	config := huma.DefaultConfig("Terminus API", "1.0.0")
-	config.Info.Description = "Events and issues for the Terminus team calendar and issue tracker. Event dates and times are in US Central (America/Chicago). Sign in first: apart from registering and signing in, every operation needs the session cookie."
+	config.Info.Description = "Events and issues for the Terminus team calendar and issue tracker. Event dates and times are in your account's time zone. Sign in first: apart from registering and signing in, every operation needs the session cookie."
 	config.Tags = []*huma.Tag{
 		{Name: "Accounts", Description: "Registering, signing in, and your own profile and preferences."},
-		{Name: "Events", Description: "Calendar events. Dates and times are in US Central (America/Chicago)."},
+		{Name: "Events", Description: "Calendar events. Dates and times are returned in your account's time zone."},
 		{Name: "Issues", Description: "Tracked problems and requests."},
 	}
 	// For every operation without a Security list of its own. requireSession enforces it.

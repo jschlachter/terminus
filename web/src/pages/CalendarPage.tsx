@@ -2,13 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useSearchParams } from 'react-router';
-import { type Event, eventsQuery, issuesQuery } from '../api';
+import { type Event, eventsQuery, issuesQuery, useMe } from '../api';
 import { EventRow } from '../components/EventRow';
 import { Icon } from '../components/Icon';
 import { IssueRow } from '../components/IssueRow';
 import { backTo, LoadStatus, Nothing, PageTitle, Section } from '../components/page';
 import { WeekPicker } from '../components/WeekPicker';
-import { formatDate, formatDays, isDate, today, weekOf } from '../dates';
+import { formatDate, formatDays, isDate, isOn, today, weekOf } from '../dates';
 import { dueBetween } from '../issues';
 import { eventCategories } from '../styles';
 
@@ -19,13 +19,14 @@ const count = (n: number) => `${n} event${n === 1 ? '' : 's'}`;
 const dueCount = (n: number) => `${n} issue${n === 1 ? '' : 's'} due`;
 
 export function CalendarPage() {
+  const now = today(useMe().timeZone);
   const [params, setParams] = useSearchParams();
   const dateParam = params.get('date') ?? '';
-  const date = isDate(dateParam) ? dateParam : today();
+  const date = isDate(dateParam) ? dateParam : now;
   const week = weekOf(date);
   const { data: events, error } = useQuery(eventsQuery(week[0], week[6]));
   // Saturday and Sunday are only shown when something is on them.
-  const days = week.filter((day, i) => i < 5 || events?.some(e => e.date === day));
+  const days = week.filter((day, i) => i < 5 || events?.some(e => isOn(e, day)));
   const label = formatDays(days);
 
   const issues = useQuery(issuesQuery);
@@ -82,7 +83,8 @@ export function CalendarPage() {
             <Day
               key={day}
               day={day}
-              events={events.filter(e => e.date === day)}
+              isToday={day === now}
+              events={events.filter(e => isOn(e, day))}
               due={due.filter(issue => issue.dueDate === day).length}
               onDue={() => goToDue(day)}
             />
@@ -97,7 +99,7 @@ export function CalendarPage() {
           {due.length > 0 ? (
             <ul className="space-y-2">
               {shown.map(issue => (
-                <IssueRow key={issue.id} id={`due-${issue.id}`} issue={issue} today={today()} state={backTo(`/calendar?date=${date}`)} />
+                <IssueRow key={issue.id} id={`due-${issue.id}`} issue={issue} today={now} state={backTo(`/calendar?date=${date}`)} />
               ))}
             </ul>
           ) : (
@@ -116,15 +118,15 @@ export function CalendarPage() {
 
 const linkClass = 'shrink-0 text-sm text-rose-ink hover:underline';
 
-function Day({ day, events, due, onDue }: {
+function Day({ day, isToday, events, due, onDue }: {
   day: string;
+  isToday: boolean;
   events: Event[];
   /** How many issues are due. */
   due: number;
   /** Goes to those issues. */
   onDue: () => void;
 }) {
-  const isToday = day === today();
   return (
     <div className={`rounded-2xl border overflow-hidden transition-all ${isToday ? 'border-indigo-500/40' : 'border-line'}`}>
       <div className={`flex items-center gap-4 px-5 py-3 ${isToday ? 'bg-indigo-500/15' : 'bg-surface/60'} ${events.length > 0 ? 'border-b border-line' : ''}`}>
@@ -162,7 +164,7 @@ function Day({ day, events, due, onDue }: {
       </div>
       {events.length > 0 && (
         <ul className={`divide-y divide-line ${isToday ? 'bg-indigo-500/5' : 'bg-surface/20'}`}>
-          {events.map(event => <EventRow key={event.id} event={event} />)}
+          {events.map(event => <EventRow key={event.id} event={event} day={day} back={`/calendar?date=${day}`} />)}
         </ul>
       )}
     </div>

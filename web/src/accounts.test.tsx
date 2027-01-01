@@ -3,7 +3,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { createQueryClient, type Issue, type User } from './api';
+import { createQueryClient, type Event, type Issue, type User } from './api';
 import { routes } from './routes';
 import { sam } from './testing';
 import { setTheme } from './theme';
@@ -12,6 +12,13 @@ const password = 'copper lantern drifts north';
 
 const issue = (id: number, title: string, assignee?: string): Issue => ({
   id, title, assignee, date: '2026-07-01', status: 'open',
+  createdAt: '2026-07-01T09:00:00-05:00', updatedAt: '2026-07-01T09:00:00-05:00',
+});
+
+/** An event at 09:00 in Chicago, as the API returns it in either zone. */
+const standup = (timeZone: string): Event => ({
+  id: 1, title: 'Standup', date: '2026-07-15', endDate: '2026-07-15', timeZone,
+  ...(timeZone === 'Europe/Paris' ? { startTime: '16:00', endTime: '16:30' } : { startTime: '09:00', endTime: '09:30' }),
   createdAt: '2026-07-01T09:00:00-05:00', updatedAt: '2026-07-01T09:00:00-05:00',
 });
 
@@ -31,8 +38,8 @@ function answer(path: string, method: string, body: Record<string, unknown>): Re
   if (path === '/api/auth/register') {
     if (body.username === 'taken') return fail(422, 'This username is taken.', 'username');
     if (body.signupCode === 'wrong') return fail(422, 'This isn’t the code.', 'signupCode');
-    const { firstName, lastName, username, email, theme } = body as unknown as User;
-    server.account = { ...sam, firstName, lastName, username, email, theme };
+    const { firstName, lastName, username, email, theme, timeZone } = body as unknown as User;
+    server.account = { ...sam, firstName, lastName, username, email, theme, timeZone };
     server.signedIn = true;
     return Response.json(server.account, { status: 201 });
   }
@@ -55,6 +62,7 @@ function answer(path: string, method: string, body: Record<string, unknown>): Re
   }
   if (path === '/api/issues' && method === 'GET') return Response.json([issue(1, 'Mine', 'Sam Lee'), issue(2, 'Other', 'Ana Ruiz')]);
   if (path === '/api/issues') return Response.json({ ...issue(3, ''), ...body }, { status: 201 });
+  if (path === '/api/events') return Response.json([standup(server.account.timeZone)]);
   return Response.json([]);
 }
 
@@ -78,6 +86,7 @@ afterEach(() => {
   act(() => setTheme('system'));
   localStorage.clear();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.doUnmock('./strength');
 });
 
@@ -160,6 +169,7 @@ test('registering shows errors beside their fields, and a password is sent exact
   await at('/profile');
   expect(server.sent.at(-1)!.body).toEqual({
     firstName: 'Sam', lastName: 'Lee', username: 'samlee', email: 'sam@example.com', password: spaced, theme: 'system',
+    timeZone: 'Asia/Tokyo', // The one that the tests run in.
   });
 });
 
@@ -283,6 +293,31 @@ test('saving the profile sends only what changed, and applies the theme', async 
   expect(server.sent).toEqual([{ path: '/api/me', body: { lastName: 'Park', theme: 'dark' } }]);
   expect(applied()).toBe('dark');
   screen.getByText('Signed in as Sam Park.');
+});
+
+test('after changing the time zone, events never show their old times', async () => {
+  const { user, router } = open('/calendar?date=2026-07-15');
+  await screen.findByText('09:00');
+  await act(() => router.navigate('/profile'));
+  await user.selectOptions(await screen.findByRole('combobox', { name: /Time zone/ }), 'Europe/Paris');
+  await user.click(button('Save'));
+  await screen.findByText('Profile and preferences saved.');
+  expect(server.sent).toEqual([{ path: '/api/me', body: { timeZone: 'Europe/Paris' } }]);
+
+  await act(() => router.navigate('/calendar?date=2026-07-15'));
+  expect(screen.queryByText('09:00')).toBeNull();
+  await screen.findByText('16:00');
+});
+
+test('a time zone that the browser doesn’t list is kept', async () => {
+  const supported = Intl.supportedValuesOf('timeZone').filter(zone => zone !== 'America/Chicago');
+  vi.spyOn(Intl, 'supportedValuesOf').mockReturnValue(supported);
+  const { user } = open('/profile');
+  expect((await screen.findByRole<HTMLSelectElement>('combobox', { name: /Time zone/ })).value).toBe('America/Chicago');
+  await user.type(field(/Last name/), 'son');
+  await user.click(button('Save'));
+  await screen.findByText('Profile and preferences saved.');
+  expect(server.sent).toEqual([{ path: '/api/me', body: { lastName: 'Leeson' } }]);
 });
 
 test('a new account keeps the browser’s theme, and skipping its preferences goes to the start page', async () => {

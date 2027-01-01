@@ -42,7 +42,8 @@ export function IssueListPage() {
   // The dialog is here and not in the row, which a refresh can remove while someone is typing.
   const [resolving, setResolving] = useState<Issue>();
 
-  const myName = fullName(useMe());
+  const me = useMe();
+  const myName = fullName(me);
 
   const back = backTo(params.size ? `/issues?${params}` : '/issues');
 
@@ -101,7 +102,7 @@ export function IssueListPage() {
     );
   };
 
-  const now = today();
+  const now = today(me.timeZone);
   const matching = filterIssues(issues ?? [], filters);
   const shown = newest ? sortNewest(matching) : sortByAttention(matching, now);
 

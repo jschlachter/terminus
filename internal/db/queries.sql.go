@@ -180,9 +180,9 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) er
 }
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (username, email, first_name, last_name, password_hash, theme)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at
+INSERT INTO users (username, email, first_name, last_name, password_hash, theme, time_zone)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at, time_zone
 `
 
 type CreateUserParams struct {
@@ -192,6 +192,7 @@ type CreateUserParams struct {
 	LastName     string
 	PasswordHash string
 	Theme        string
+	TimeZone     string
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
@@ -202,6 +203,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		arg.LastName,
 		arg.PasswordHash,
 		arg.Theme,
+		arg.TimeZone,
 	)
 	var i User
 	err := row.Scan(
@@ -216,6 +218,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.IssueView,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TimeZone,
 	)
 	return i, err
 }
@@ -305,7 +308,7 @@ func (q *Queries) GetIssue(ctx context.Context, id int64) (Issue, error) {
 }
 
 const getSessionUser = `-- name: GetSessionUser :one
-SELECT users.id, users.username, users.email, users.first_name, users.last_name, users.password_hash, users.theme, users.start_page, users.issue_view, users.created_at, users.updated_at FROM users
+SELECT users.id, users.username, users.email, users.first_name, users.last_name, users.password_hash, users.theme, users.start_page, users.issue_view, users.created_at, users.updated_at, users.time_zone FROM users
 JOIN sessions ON sessions.user_id = users.id AND sessions.password_hash = users.password_hash
 WHERE sessions.token_hash = $1 AND sessions.expires_at > now()
 `
@@ -327,12 +330,13 @@ func (q *Queries) GetSessionUser(ctx context.Context, tokenHash []byte) (User, e
 		&i.IssueView,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TimeZone,
 	)
 	return i, err
 }
 
 const getUserByLogin = `-- name: GetUserByLogin :one
-SELECT id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at FROM users
+SELECT id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at, time_zone FROM users
 WHERE username = lower($1) OR lower(email) = lower($1)
 `
 
@@ -352,6 +356,7 @@ func (q *Queries) GetUserByLogin(ctx context.Context, login string) (User, error
 		&i.IssueView,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TimeZone,
 	)
 	return i, err
 }
@@ -369,7 +374,7 @@ func (q *Queries) HasContent(ctx context.Context) (bool, error) {
 
 const listEvents = `-- name: ListEvents :many
 SELECT id, title, starts_at, ends_at, location, category, description, body, created_at, updated_at FROM events
-WHERE ($1::timestamptz IS NULL OR starts_at >= $1)
+WHERE ($1::timestamptz IS NULL OR ends_at > $1)
   AND ($2::timestamptz IS NULL OR starts_at < $2)
 ORDER BY starts_at, id
 `
@@ -379,6 +384,7 @@ type ListEventsParams struct {
 	Before *time.Time
 }
 
+// Events that are going on at any time in the range, even if they began before it.
 func (q *Queries) ListEvents(ctx context.Context, arg ListEventsParams) ([]Event, error) {
 	rows, err := q.db.Query(ctx, listEvents, arg.From, arg.Before)
 	if err != nil {
@@ -507,9 +513,10 @@ SET email = COALESCE($1, email),
     theme = COALESCE($4, theme),
     start_page = COALESCE($5, start_page),
     issue_view = COALESCE($6, issue_view),
+    time_zone = COALESCE($7, time_zone),
     updated_at = now()
-WHERE id = $7
-RETURNING id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at
+WHERE id = $8
+RETURNING id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at, time_zone
 `
 
 type PatchUserParams struct {
@@ -519,6 +526,7 @@ type PatchUserParams struct {
 	Theme     *string
 	StartPage *string
 	IssueView *string
+	TimeZone  *string
 	ID        int64
 }
 
@@ -530,6 +538,7 @@ func (q *Queries) PatchUser(ctx context.Context, arg PatchUserParams) (User, err
 		arg.Theme,
 		arg.StartPage,
 		arg.IssueView,
+		arg.TimeZone,
 		arg.ID,
 	)
 	var i User
@@ -545,6 +554,7 @@ func (q *Queries) PatchUser(ctx context.Context, arg PatchUserParams) (User, err
 		&i.IssueView,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TimeZone,
 	)
 	return i, err
 }

@@ -26,4 +26,4 @@ cd web && pnpm test && pnpm build      # build also type-checks
 - Every operation requires signing in unless it has an empty `Security` list. Only registering and signing in should.
 - After changing `internal/db/queries.sql` or a migration, run `go generate ./internal/db` and commit the result. Never edit a migration that has been released; add a new one.
 - Don't edit generated files: `internal/db/db.go`, `models.go`, `queries.sql.go` and `web/src/api-types.ts`.
-- Event times are entered and shown in US Central for everyone. Go does the conversion; the frontend handles dates as `YYYY-MM-DD` strings and does no time zone math.
+- Event times are entered and shown in the account's time zone. Go does the conversion; the frontend handles dates as `YYYY-MM-DD` strings and does no time zone math. It only asks the browser for the current date and time in that zone.

@@ -22,6 +22,7 @@ type User struct {
 	Theme     string `json:"theme" enum:"system,light,dark" doc:"Color theme. System follows the device's setting." example:"dark"`
 	StartPage string `json:"startPage" enum:"today,calendar,issues" doc:"Page that the app opens with." example:"today"`
 	IssueView string `json:"issueView" enum:"all,mine" doc:"Whether the issue list starts with everyone's issues or only this person's." example:"mine"`
+	TimeZone  string `json:"timeZone" doc:"Time zone that event times are entered and shown in, as an IANA name." example:"America/New_York"`
 }
 
 // UserPatch changes a profile or preferences. Nil fields stay as they are.
@@ -32,6 +33,7 @@ type UserPatch struct {
 	Theme     *string `json:"theme,omitempty" enum:"system,light,dark" doc:"Color theme. System follows the device's setting." example:"dark"`
 	StartPage *string `json:"startPage,omitempty" enum:"today,calendar,issues" doc:"Page that the app opens with." example:"today"`
 	IssueView *string `json:"issueView,omitempty" enum:"all,mine" doc:"Whether the issue list starts with everyone's issues or only this person's." example:"mine"`
+	TimeZone  *string `json:"timeZone,omitempty" doc:"Time zone that event times are entered and shown in, as an IANA name." example:"America/New_York"`
 }
 
 // PasswordChange replaces a password.
@@ -49,6 +51,7 @@ func userFromRow(row db.User) User {
 		Theme:     row.Theme,
 		StartPage: row.StartPage,
 		IssueView: row.IssueView,
+		TimeZone:  row.TimeZone,
 	}
 }
 
@@ -83,6 +86,11 @@ func registerMe(api huma.API, a *accounts) {
 				*text = strings.TrimSpace(*text)
 			}
 		}
+		if in.Body.TimeZone != nil {
+			if _, err := loadZone(*in.Body.TimeZone); err != nil {
+				return nil, invalid(&huma.ErrorDetail{Message: "unknown time zone", Location: "body.timeZone", Value: *in.Body.TimeZone})
+			}
+		}
 		row, err := a.q.PatchUser(ctx, db.PatchUserParams{
 			ID:        currentSession(ctx).user.ID,
 			Email:     in.Body.Email,
@@ -91,6 +99,7 @@ func registerMe(api huma.API, a *accounts) {
 			Theme:     in.Body.Theme,
 			StartPage: in.Body.StartPage,
 			IssueView: in.Body.IssueView,
+			TimeZone:  in.Body.TimeZone,
 		})
 		if err != nil {
 			return nil, userError(err)

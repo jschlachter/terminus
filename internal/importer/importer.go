@@ -42,6 +42,7 @@ func Import(ctx context.Context, pool *pgxpool.Pool, dir string) (Result, error)
 				return err
 			}
 			in.Body = body
+			in.EndDate, in.TimeZone = in.Date, api.Central
 			params, err := in.Params()
 			if err != nil {
 				return err

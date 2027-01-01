@@ -109,9 +109,10 @@ export function usePatchMe() {
   return useMutation({
     scope: { id: 'me' }, // One at a time, so that the last choice wins.
     mutationFn: (patch: UserPatch) => request<User>('PATCH', '/api/me', patch),
-    onSuccess: async user => {
+    onSuccess: async (user, patch) => {
       await queryClient.cancelQueries({ queryKey: meQuery.queryKey }); // A refresh may hold the old values.
       queryClient.setQueryData(meQuery.queryKey, user);
+      if (patch.timeZone) queryClient.removeQueries({ queryKey: ['events'] }); // They hold times in the old zone.
     },
   });
 }

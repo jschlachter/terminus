@@ -91,7 +91,7 @@ func TestOnlyRegisterAndLoginArePublic(t *testing.T) {
 func TestRegisterAndLogin(t *testing.T) {
 	h := New(dbtest.New(t), testDist, "")
 	cookie := startSession(t, h, "/api/auth/register", `{"username":"Sam-Lee","email":" Sam@Example.com ","firstName":" Sam ","lastName":"Lee","password":"`+testPassword+`","theme":"dark"}`)
-	want := User{Username: "sam-lee", Email: "Sam@Example.com", FirstName: "Sam", LastName: "Lee", Theme: "dark", StartPage: "today", IssueView: "all"}
+	want := User{Username: "sam-lee", Email: "Sam@Example.com", FirstName: "Sam", LastName: "Lee", Theme: "dark", StartPage: "today", IssueView: "all", TimeZone: Central}
 	if got := call[User](t, withSession(h, cookie), "GET", "/api/me", "", 200); got != want {
 		t.Fatalf("registered %+v, want %+v", got, want)
 	}
@@ -107,6 +107,19 @@ func TestRegisterAndLogin(t *testing.T) {
 	unknown := send(h, "POST", "/api/auth/login", loginJSON("nobody", testPassword))
 	if wrong.Code != 401 || unknown.Code != 401 || wrong.Body.String() != unknown.Body.String() {
 		t.Errorf("a wrong password and an unknown account differ: %d %s, %d %s", wrong.Code, wrong.Body, unknown.Code, unknown.Body)
+	}
+}
+
+func TestRegisterWithATimeZone(t *testing.T) {
+	pool := dbtest.New(t)
+	for username, tt := range map[string]struct{ sent, want string }{
+		"known":   {"Asia/Kolkata", "Asia/Kolkata"},
+		"unknown": {"Mars/Olympus", Central},
+		"local":   {"Local", Central},
+	} {
+		if got := call[User](t, inZone(t, pool, username, tt.sent), "GET", "/api/me", "", 200).TimeZone; got != tt.want {
+			t.Errorf("registering with %s gave %s, want %s", tt.sent, got, tt.want)
+		}
 	}
 }
 
@@ -241,10 +254,15 @@ func TestPatchMe(t *testing.T) {
 	patch(`{"theme":"light","issueView":"mine"}`)
 	want.Email = "Sam@example.com"
 	patch(`{"email":"Sam@example.com"}`)
+	want.TimeZone = "Asia/Kolkata"
+	patch(`{"timeZone":"Asia/Kolkata"}`)
 
 	refused(t, sam, "PATCH", "/api/me", `{"firstName":"  "}`, "body.firstName")
 	refused(t, sam, "PATCH", "/api/me", `{"email":"ANA@example.com"}`, "body.email")
 	refused(t, sam, "PATCH", "/api/me", `{"theme":"pink"}`, "body.theme")
+	for _, zone := range []string{"Mars/Olympus", "", "Local"} {
+		refused(t, sam, "PATCH", "/api/me", fmt.Sprintf(`{"timeZone":%q}`, zone), "body.timeZone")
+	}
 	call[huma.ErrorModel](t, sam, "PATCH", "/api/me", `{"username":"other"}`, 422)
 	if got := call[User](t, sam, "GET", "/api/me", "", 200); got != want {
 		t.Errorf("a refused change was stored: %+v, want %+v", got, want)
