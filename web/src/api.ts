@@ -1,4 +1,5 @@
 import { MutationCache, QueryCache, QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import type { components } from './api-types';
 
 type Schemas = components['schemas'];
@@ -9,6 +10,7 @@ export type Issue = Schemas['Issue'];
 export type IssueInput = Schemas['IssueInput'];
 export type IssueUpdate = Schemas['IssueUpdate'];
 export type IssuePatch = Schemas['IssuePatch'];
+export type Unseen = Schemas['Unseen'];
 export type User = Schemas['User'];
 export type UserPatch = Schemas['UserPatch'];
 export type Registration = Schemas['Registration'];
@@ -145,11 +147,46 @@ export const issueQuery = (id: string) =>
     queryFn: () => request<Issue>('GET', `/api/issues/${encodeURIComponent(id)}`),
   });
 
+/** The IDs of events and issues that someone else added or changed since this account last saw them. */
+export const unseenQuery = queryOptions({
+  queryKey: ['unseen'],
+  queryFn: () => request<Unseen>('GET', '/api/unseen'),
+  refetchInterval: 60_000, // Pauses while the page is hidden.
+});
+
+/** Also refreshes while no page shows marks, so that going back to a list doesn't briefly show an old one. */
+const refreshUnseen = (queryClient: QueryClient) =>
+  queryClient.invalidateQueries({ queryKey: unseenQuery.queryKey, refetchType: 'all' });
+
+/** Marks an item as seen while its details show, and again when they change. If that fails, the next opening tries again. */
+export function useMarkSeen(kind: 'events' | 'issues', { id, updatedAt }: { id: number; updatedAt: string }) {
+  const queryClient = useQueryClient();
+  const { mutate } = useMutation({
+    mutationFn: (version: { updatedAt: string }) => request<void>('PUT', `/api/${kind}/${id}/seen`, version),
+    onSuccess: () => void refreshUnseen(queryClient),
+  });
+  // updatedAt goes back as it came, because a Date would drop the microseconds.
+  useEffect(() => mutate({ updatedAt }), [mutate, updatedAt]);
+}
+
+/** Marks everything as seen, except what changed after the given list was made. */
+export function useMarkAllSeen(onMarked: () => void) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ asOf }: Unseen) => request<void>('POST', '/api/seen', { asOf }),
+    onSuccess: () => {
+      onMarked();
+      return refreshUnseen(queryClient);
+    },
+  });
+}
+
 /** Shows a saved item everywhere right away, then refreshes the affected queries. */
 function storeSaved<Item extends { id: number }>(queryClient: QueryClient, kind: 'events' | 'issues', item: Item) {
   queryClient.setQueryData([kind, String(item.id)], item);
   queryClient.setQueryData<Item[]>([kind], items => items?.map(other => (other.id === item.id ? item : other)));
   void queryClient.invalidateQueries({ queryKey: [kind] });
+  void refreshUnseen(queryClient); // Saving an item marks it as seen.
 }
 
 /** Creates an item, or updates it when id is given, and refreshes the affected queries. */

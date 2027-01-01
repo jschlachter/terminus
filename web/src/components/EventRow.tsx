@@ -4,9 +4,10 @@ import { formatDate } from '../dates';
 import { eventCategories, noEventCategory } from '../styles';
 import { Icon } from './Icon';
 import { backTo } from './page';
+import { UnseenBadge } from './Unseen';
 
 /** An event in a day's list, which it may have begun before. back is the page to return to. */
-export function EventRow({ event, day, started, back }: { event: Event; day: string; started?: boolean; back: string }) {
+export function EventRow({ event, unseen, day, started, back }: { event: Event; unseen?: boolean; day: string; started?: boolean; back: string }) {
   const continued = event.date < day;
   const style = event.category ? eventCategories[event.category] : noEventCategory;
   return (
@@ -30,6 +31,7 @@ export function EventRow({ event, day, started, back }: { event: Event; day: str
               <Icon name="external" className="inline-block w-3 h-3 ml-1 opacity-0 group-hover/title:opacity-60 -translate-y-px transition-opacity" />
             </h3>
           </Link>
+          {unseen && <UnseenBadge item={event} className="mt-0.5" />}
           {started && (
             <span className="mt-0.5 text-[11px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider shrink-0 bg-indigo-500/30 text-indigo-ink">
               Now

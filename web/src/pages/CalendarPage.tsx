@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useSearchParams } from 'react-router';
-import { type Event, eventsQuery, issuesQuery, useMe } from '../api';
+import { type Event, eventsQuery, issuesQuery, type Unseen, unseenQuery, useMe } from '../api';
 import { EventRow } from '../components/EventRow';
 import { Icon } from '../components/Icon';
 import { IssueRow } from '../components/IssueRow';
 import { backTo, LoadStatus, Nothing, PageTitle, Section } from '../components/page';
+import { MarkAllSeen } from '../components/Unseen';
 import { Updated } from '../components/Updated';
 import { WeekPicker } from '../components/WeekPicker';
 import { formatDate, formatDays, isDate, isOn, today, weekOf } from '../dates';
@@ -31,6 +32,8 @@ export function CalendarPage() {
   const label = formatDays(days);
 
   const issues = useQuery(issuesQuery);
+  const { data: unseen } = useQuery(unseenQuery);
+  const heading = useRef<HTMLHeadingElement>(null);
   const due = dueBetween(issues.data ?? [], week[0], week[6]);
   // Unlike the calendar, this includes a weekend day when only an issue is due on it.
   const dueDays = week.filter(day => days.includes(day) || due.some(issue => issue.dueDate === day));
@@ -63,10 +66,11 @@ export function CalendarPage() {
             New event
           </Link>
         </div>
-        <h1 className="text-4xl font-bold tracking-tight text-ink-strong">{label}</h1>
+        <h1 ref={heading} tabIndex={-1} className="text-4xl font-bold tracking-tight text-ink-strong outline-none">{label}</h1>
         <p className="mt-2 flex flex-wrap gap-x-4 text-sm text-ink-muted">
           <span>{events ? `${count(events.length)} scheduled` : '\u00a0'}</span>
           {events && <Updated at={[dataUpdatedAt, issues.dataUpdatedAt]} />}
+          <MarkAllSeen unseen={unseen} events={events} issues={shown} focusNext={heading} />
         </p>
       </div>
 
@@ -89,6 +93,7 @@ export function CalendarPage() {
               day={day}
               isToday={day === now}
               events={events.filter(e => isOn(e, day))}
+              unseen={unseen}
               due={due.filter(issue => issue.dueDate === day).length}
               onDue={() => goToDue(day)}
             />
@@ -103,7 +108,7 @@ export function CalendarPage() {
           {due.length > 0 ? (
             <ul className="space-y-2">
               {shown.map(issue => (
-                <IssueRow key={issue.id} id={`due-${issue.id}`} issue={issue} today={now} state={backTo(`/calendar?date=${date}`)} />
+                <IssueRow key={issue.id} id={`due-${issue.id}`} issue={issue} unseen={unseen?.issues.includes(issue.id)} today={now} state={backTo(`/calendar?date=${date}`)} />
               ))}
             </ul>
           ) : (
@@ -122,10 +127,11 @@ export function CalendarPage() {
 
 const linkClass = 'shrink-0 text-sm text-rose-ink hover:underline';
 
-function Day({ day, isToday, events, due, onDue }: {
+function Day({ day, isToday, events, unseen, due, onDue }: {
   day: string;
   isToday: boolean;
   events: Event[];
+  unseen?: Unseen;
   /** How many issues are due. */
   due: number;
   /** Goes to those issues. */
@@ -168,7 +174,7 @@ function Day({ day, isToday, events, due, onDue }: {
       </div>
       {events.length > 0 && (
         <ul className={`divide-y divide-line ${isToday ? 'bg-indigo-500/5' : 'bg-surface/20'}`}>
-          {events.map(event => <EventRow key={event.id} event={event} day={day} back={`/calendar?date=${day}`} />)}
+          {events.map(event => <EventRow key={event.id} event={event} unseen={unseen?.events.includes(event.id)} day={day} back={`/calendar?date=${day}`} />)}
         </ul>
       )}
     </div>

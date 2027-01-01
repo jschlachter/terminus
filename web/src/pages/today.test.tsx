@@ -3,9 +3,9 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { Event, Issue, User } from '../api';
+import type { Event, Issue, Unseen, User } from '../api';
 import { isOn } from '../dates';
-import { sam, signedInClient } from '../testing';
+import { sam, signedInClient, unseenApi } from '../testing';
 import { EventPage } from './EventPage';
 import { IssuePage } from './IssuePage';
 import { TodayPage } from './TodayPage';
@@ -33,11 +33,14 @@ const issue = (id: number, title: string, fields: Partial<Issue> = {}): Issue =>
 });
 
 /** Opens Today, with an API that holds these items. */
-function open({ events = [], issues = [], me = sam }: { events?: Event[]; issues?: Issue[]; me?: User }) {
+function open({ events = [], issues = [], unseen, me = sam }: { events?: Event[]; issues?: Issue[]; unseen?: Partial<Unseen>; me?: User }) {
   const api = { eventsDown: false };
+  const marks = unseenApi(unseen);
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const { pathname, searchParams } = new URL(input, 'http://localhost');
     if (api.eventsDown && pathname === '/api/events') return Response.json({ detail: 'Events are down' }, { status: 500 });
+    const marked = marks.answer(pathname, init);
+    if (marked) return marked;
     const [, , kind, id] = pathname.split('/');
     const items: { id: number }[] = kind === 'events' ? events : issues;
     if (init?.method === 'DELETE') {
@@ -66,7 +69,7 @@ function open({ events = [], issues = [], me = sam }: { events?: Event[]; issues
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return { user: userEvent.setup(), router, queryClient, api };
+  return { user: userEvent.setup(), router, queryClient, api, marks };
 }
 
 const section = (name: string) => within(screen.getByRole('region', { name }));
@@ -180,4 +183,21 @@ test('deleting an issue opened from Today returns there', async () => {
   await waitFor(() => expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(2));
   await user.click(screen.getAllByRole('button', { name: 'Delete' })[1]);
   await waitFor(() => expect(router.state.location.pathname).toBe('/today'));
+});
+
+test('unseen events and issues are marked in every section until Mark all as seen', async () => {
+  const { user, marks } = open({ events: day(), issues: work(), unseen: { events: [3], issues: [1] } });
+  await screen.findByText('Demo');
+  await screen.findByRole('button', { name: 'Mark all as seen' });
+  const marked = (name: string) =>
+    section(name).getAllByText('New').map(badge => within(badge.closest('li')!).getByRole('link').textContent);
+  expect(marked('Events')).toEqual(['Demo']);
+  expect(marked('Needs attention')).toEqual(['Critical outage']);
+  expect(marked('Recently changed')).toEqual(['Critical outage']);
+
+  await user.click(screen.getByRole('button', { name: 'Mark all as seen' }));
+  await waitFor(() => expect(screen.queryByText('New')).toBeNull());
+  expect(screen.queryByRole('button', { name: 'Mark all as seen' })).toBeNull();
+  expect(marks.sent).toEqual([{ path: '/api/seen', body: { asOf: marks.unseen.asOf } }]);
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
 });

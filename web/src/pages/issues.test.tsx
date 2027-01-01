@@ -1,10 +1,10 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
-import type { Issue } from '../api';
-import { sam, signedInClient } from '../testing';
+import type { Issue, Unseen } from '../api';
+import { sam, signedInClient, unseenApi } from '../testing';
 import { IssueListPage } from './IssueListPage';
 import { IssuePage } from './IssuePage';
 
@@ -27,10 +27,13 @@ const samples = () => [
 ];
 
 /** Opens the app at a path, with an API that holds these issues. */
-function open(path: string, issues = samples()) {
+function open(path: string, issues = samples(), unseen: Partial<Unseen> = {}) {
   const api = { down: false };
+  const marks = unseenApi(unseen);
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (api.down) return Response.json({ detail: 'Down' }, { status: 500 });
+    const marked = marks.answer(url, init);
+    if (marked) return marked;
     const id = Number(url.match(/^\/api\/issues\/(\d+)$/)?.[1]);
     const index = issues.findIndex(i => i.id === id);
     if (init?.method === 'DELETE') {
@@ -57,7 +60,7 @@ function open(path: string, issues = samples()) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return { user: userEvent.setup(), router, queryClient, api };
+  return { user: userEvent.setup(), router, queryClient, api, marks };
 }
 
 /** Waits until the list shows exactly these titles, in order. */
@@ -204,4 +207,60 @@ test('the tab is titled after the list, then the issue, and the list again after
   await waitFor(() => expect(document.title).toBe('#2 Printer jam · Terminus'));
   await act(() => router.navigate(-1));
   await waitFor(() => expect(document.title).toBe('Issues · Terminus'));
+});
+
+/** Waits until the list marks exactly these issues. */
+const marks = (expected: Record<string, 'New' | 'Updated'>) =>
+  waitFor(() => {
+    const found = screen.getAllByText(/^(New|Updated)$/).map(badge => [within(badge.closest('li')!).getByRole('link').textContent, badge.textContent]);
+    expect(Object.fromEntries(found)).toEqual(expected);
+  });
+
+const markAll = () => screen.queryByRole('button', { name: 'Mark all as seen' });
+
+test('only unseen issues are marked, and opening one clears its mark', async () => {
+  const updatedAt = '2026-07-02T14:00:00.123456Z';
+  const issues = [issue(1, 'Login fails', { updatedAt }), issue(2, 'Printer jam'), issue(3, 'Slow page')];
+  const { user, marks: server } = open('/issues', issues, { issues: [1, 2] });
+  await marks({ 'Login fails': 'Updated', 'Printer jam': 'New' });
+
+  await user.click(screen.getByRole('link', { name: 'Login fails' }));
+  await waitFor(() => expect(server.sent).toEqual([{ path: '/api/issues/1/seen', body: { updatedAt } }]));
+  await user.click(await screen.findByRole('link', { name: 'Back to issues' }));
+  await marks({ 'Printer jam': 'New' });
+});
+
+test('Mark all as seen clears the marks and itself, and moves focus to the search box', async () => {
+  const { user, marks: server } = open('/issues', samples(), { issues: [1, 2] });
+  await marks({ 'Login fails': 'New', 'Printer jam': 'New' });
+  await user.click(markAll()!);
+  await waitFor(() => expect(markAll()).toBeNull());
+  expect(screen.queryByText('New')).toBeNull();
+  expect(server.sent).toEqual([{ path: '/api/seen', body: { asOf: server.unseen.asOf } }]);
+  expect(document.activeElement).toBe(searchBox());
+});
+
+test('Mark all as seen is left out when only issues that the filters hide are marked', async () => {
+  const { user } = open('/issues', samples(), { issues: [3] });
+  await shows('Login fails', 'Printer jam');
+  expect(markAll()).toBeNull();
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'All statuses');
+  await screen.findByRole('button', { name: 'Mark all as seen' });
+});
+
+test('a failed Mark all as seen says so and keeps the marks', async () => {
+  const { user, marks: server } = open('/issues', samples(), { issues: [1] });
+  await marks({ 'Login fails': 'New' });
+  server.down = true;
+  await user.click(markAll()!);
+  expect((await screen.findByRole('alert')).textContent).toBe('Not marked. Marks are down');
+  await marks({ 'Login fails': 'New' });
+});
+
+test('the list still shows when the marks fail to load', async () => {
+  const { marks: server, queryClient } = open('/issues', samples(), { issues: [1] });
+  server.down = true;
+  await act(() => queryClient.resetQueries({ queryKey: ['unseen'] }));
+  await shows('Login fails', 'Printer jam');
+  expect(screen.queryByText('New')).toBeNull();
 });

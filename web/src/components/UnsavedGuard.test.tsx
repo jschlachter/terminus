@@ -8,7 +8,7 @@ import { EventPage } from '../pages/EventPage';
 import { IssuePage } from '../pages/IssuePage';
 import { NewEventPage } from '../pages/NewEventPage';
 import { NewIssuePage } from '../pages/NewIssuePage';
-import { sam } from '../testing';
+import { sam, unseenApi } from '../testing';
 import { Layout } from './Layout';
 
 const stamps = { createdAt: '2026-07-18T14:30:00Z', updatedAt: '2026-07-18T14:30:00.000001Z' };
@@ -25,8 +25,11 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = () => {};
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
-  vi.stubGlobal('fetch', async (path: string, { method, body }: RequestInit) => {
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    const { method, body } = init;
     if (path === '/api/me') return Response.json(sam);
+    const marked = unseenApi().answer(path, init);
+    if (marked) return marked;
     const item = path.startsWith('/api/issues') ? issue : event;
     if (method === 'DELETE') return new Response(null, { status: 204 });
     if (method === 'GET') return Response.json(path.endsWith('/1') ? item : []);

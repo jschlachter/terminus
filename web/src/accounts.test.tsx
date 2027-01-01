@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createQueryClient, type Event, type Issue, type User } from './api';
 import { routes } from './routes';
-import { sam } from './testing';
+import { sam, unseenApi } from './testing';
 import { setTheme } from './theme';
 
 const password = 'copper lantern drifts north';
@@ -63,7 +63,7 @@ function answer(path: string, method: string, body: Record<string, unknown>): Re
   if (path === '/api/issues' && method === 'GET') return Response.json([issue(1, 'Mine', 'Sam Lee'), issue(2, 'Other', 'Ana Ruiz')]);
   if (path === '/api/issues') return Response.json({ ...issue(3, ''), ...body }, { status: 201 });
   if (path === '/api/events') return Response.json([standup(server.account.timeZone)]);
-  return Response.json([]);
+  return unseenApi().answer(path) ?? Response.json([]);
 }
 
 beforeEach(() => {

@@ -5,6 +5,7 @@ import { formatDate } from '../dates';
 import { isOverdue } from '../issues';
 import { issueCategories, issuePriorities, issueStatuses } from '../styles';
 import { statuses } from './IssueForm';
+import { UnseenBadge } from './Unseen';
 
 export function StatusBadge({ status }: { status: Issue['status'] }) {
   const { badge, dot } = issueStatuses[status];
@@ -17,8 +18,9 @@ export function StatusBadge({ status }: { status: Issue['status'] }) {
 }
 
 /** An issue in a list. The link state says where to go back to, and children replace the plain status. */
-export function IssueRow({ issue, today, state, id, children = <StatusBadge status={issue.status} /> }: {
+export function IssueRow({ issue, unseen, today, state, id, children = <StatusBadge status={issue.status} /> }: {
   issue: Issue;
+  unseen?: boolean;
   today: string;
   state: object;
   id?: string;
@@ -40,6 +42,7 @@ export function IssueRow({ issue, today, state, id, children = <StatusBadge stat
         >
           {issue.title}
         </Link>
+        {unseen && <UnseenBadge item={issue} />}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
         <span>#{issue.id}</span>

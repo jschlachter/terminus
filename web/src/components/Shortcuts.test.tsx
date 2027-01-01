@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createQueryClient, type User } from '../api';
 import { routes } from '../routes';
-import { sam } from '../testing';
+import { sam, unseenApi } from '../testing';
 
 /** The signed-in account on the server, and whether saving to it fails. */
 let account: User;
@@ -15,7 +15,7 @@ beforeEach(() => {
   account = sam;
   down = false;
   vi.stubGlobal('fetch', async (path: string, { method, body }: RequestInit) => {
-    if (path !== '/api/me') return Response.json([]);
+    if (path !== '/api/me') return unseenApi().answer(path) ?? Response.json([]);
     if (method === 'PATCH') {
       if (down) return Response.json({ detail: 'The server is down' }, { status: 500 });
       account = { ...account, ...JSON.parse(body as string) };

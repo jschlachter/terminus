@@ -2,13 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router';
-import { type Issue, issuesQuery, useMe } from '../api';
+import { type Issue, issuesQuery, unseenQuery, useMe } from '../api';
 import { Icon } from '../components/Icon';
 import { IssueRow } from '../components/IssueRow';
 import { useMessage } from '../components/Message';
 import { backTo, LoadStatus, PageTitle } from '../components/page';
 import { StatusMenu } from '../components/QuickEdit';
 import { ResolveDialog } from '../components/ResolveDialog';
+import { MarkAllSeen } from '../components/Unseen';
 import { Updated } from '../components/Updated';
 import { today } from '../dates';
 import { assigneesOf, filterIssues, type IssueFilters, sortByAttention, sortNewest } from '../issues';
@@ -46,6 +47,7 @@ export function focusIssueSearch() {
 export function IssueListPage() {
   // Render after every refresh, even one without changes, so that issues become overdue at midnight.
   const { data: issues, dataUpdatedAt, error, isPaused } = useQuery({ ...issuesQuery, notifyOnChangeProps: 'all' });
+  const { data: unseen } = useQuery(unseenQuery);
   const [params, setParams] = useSearchParams();
   const searchBox = useRef<HTMLInputElement>(null);
   const messages = useMessage();
@@ -195,6 +197,7 @@ export function IssueListPage() {
         {/* Outside the status, so that screen readers don't announce it as it counts. */}
         <div className="shrink-0 flex flex-col sm:flex-row items-end sm:gap-4">
           <Updated at={[dataUpdatedAt]} />
+          <MarkAllSeen unseen={unseen} issues={shown} focusNext={searchBox} />
           {filtered && <button type="button" onClick={clear} className={linkClass}>Clear filters</button>}
         </div>
       </div>
@@ -218,7 +221,7 @@ export function IssueListPage() {
       ) : (
         <ul className="space-y-2">
           {shown.map(issue => (
-            <IssueRow key={issue.id} id={rowId(issue)} issue={issue} today={now} state={back}>
+            <IssueRow key={issue.id} id={rowId(issue)} issue={issue} unseen={unseen?.issues.includes(issue.id)} today={now} state={back}>
               <StatusMenu issue={issue} label={`Status of ${issue.title}`} onResolve={() => setResolving(issue)} onSaved={onSaved} className="gap-1 px-2 py-0.5" />
             </IssueRow>
           ))}

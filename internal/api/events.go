@@ -157,6 +157,7 @@ func registerEvents(api huma.API, q *db.Queries) {
 		if err != nil {
 			return nil, queryError(err, "event")
 		}
+		markEventSaved(ctx, q, row)
 		return &eventOutput{eventFromRow(row, currentSession(ctx).zone())}, nil
 	})
 
@@ -212,6 +213,7 @@ func registerEvents(api huma.API, q *db.Queries) {
 		if err != nil {
 			return nil, queryError(err, "event")
 		}
+		markEventSaved(ctx, q, row)
 		return &eventOutput{eventFromRow(row, currentSession(ctx).zone())}, nil
 	})
 
@@ -225,6 +227,6 @@ func registerEvents(api huma.API, q *db.Queries) {
 		Errors:      []int{http.StatusNotFound},
 	}, func(ctx context.Context, in *EventID) (*struct{}, error) {
 		n, err := q.DeleteEvent(ctx, in.ID)
-		return nil, deleteError(n, err, "event")
+		return nil, missingError(n, err, "event")
 	})
 }

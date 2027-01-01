@@ -440,7 +440,7 @@ func TestOperationsAreDocumented(t *testing.T) {
 			}
 		}
 	}
-	for _, name := range []string{"Event", "EventInput", "EventUpdate", "Issue", "IssueInput", "IssueUpdate", "IssuePatch", "User", "UserPatch", "PasswordChange", "Registration", "Credentials"} {
+	for _, name := range []string{"Event", "EventInput", "EventUpdate", "Issue", "IssueInput", "IssueUpdate", "IssuePatch", "User", "UserPatch", "PasswordChange", "Registration", "Credentials", "Unseen", "SeenVersion", "SeenAll"} {
 		schema := doc.Components.Schemas.Map()[name]
 		if schema == nil {
 			t.Fatalf("no schema %s", name)

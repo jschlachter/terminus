@@ -162,6 +162,7 @@ func registerIssues(api huma.API, q *db.Queries) {
 		if err != nil {
 			return nil, queryError(err, "issue")
 		}
+		markIssueSaved(ctx, q, row)
 		return &issueOutput{issueFromRow(row)}, nil
 	})
 
@@ -224,6 +225,7 @@ func registerIssues(api huma.API, q *db.Queries) {
 		if err != nil {
 			return nil, queryError(err, "issue")
 		}
+		markIssueSaved(ctx, q, row)
 		return &issueOutput{issueFromRow(row)}, nil
 	})
 
@@ -251,6 +253,7 @@ func registerIssues(api huma.API, q *db.Queries) {
 		if err != nil {
 			return nil, queryError(err, "issue")
 		}
+		markIssueSaved(ctx, q, row)
 		return &issueOutput{issueFromRow(row)}, nil
 	})
 
@@ -264,6 +267,6 @@ func registerIssues(api huma.API, q *db.Queries) {
 		Errors:      []int{http.StatusNotFound},
 	}, func(ctx context.Context, in *IssueID) (*struct{}, error) {
 		n, err := q.DeleteIssue(ctx, in.ID)
-		return nil, deleteError(n, err, "issue")
+		return nil, missingError(n, err, "issue")
 	})
 }
