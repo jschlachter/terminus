@@ -1,10 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Event } from '../api';
 import { EventPage } from '../pages/EventPage';
+import { signedInClient } from '../testing';
 
 afterEach(() => {
   cleanup();
@@ -13,7 +14,7 @@ afterEach(() => {
 
 test('an edit is refused, and kept, when the event changed while the form was open', async () => {
   const original: Event = {
-    id: 1, title: 'Demo', date: '2026-07-16', startTime: '10:00', endTime: '11:00',
+    id: 1, title: 'Demo', date: '2026-07-16', startTime: '10:00', endDate: '2026-07-16', endTime: '11:00', timeZone: 'America/Chicago',
     createdAt: '2026-07-01T14:30:00Z', updatedAt: '2026-07-01T14:30:00.000001Z',
   };
   const changed: Event = { ...original, location: 'Zoom', updatedAt: '2026-07-01T14:30:00.000002Z' };
@@ -28,7 +29,7 @@ test('an edit is refused, and kept, when the event changed while the form was op
     return Response.json(stored);
   });
 
-  const queryClient = new QueryClient();
+  const queryClient = signedInClient();
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={createMemoryRouter([{ path: '/events/:id', element: <EventPage /> }], { initialEntries: ['/events/1'] })} />

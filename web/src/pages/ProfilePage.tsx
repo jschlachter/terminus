@@ -11,6 +11,10 @@ import { fullName } from '../me';
 const startPages: Record<User['startPage'], string> = { today: 'Today', calendar: 'Calendar', issues: 'Issues' };
 const issueViews: Record<User['issueView'], string> = { all: 'Everyone’s issues', mine: 'My issues' };
 
+/** The time zones to choose from. Browsers differ in which names they list, so this adds the account's own. */
+const zoneOptions = (own: string) =>
+  Object.fromEntries([...new Set([own, 'UTC', ...Intl.supportedValuesOf('timeZone')])].sort().map(zone => [zone, zone]));
+
 export function ProfilePage() {
   const me = useMe();
   // Set after registering.
@@ -23,7 +27,7 @@ export function ProfilePage() {
       </h1>
       <p className="mt-2 mb-8 text-sm text-ink-muted">
         {welcome
-          ? 'Your account is ready. Choose how Terminus looks and where it starts, or do it later from the menu.'
+          ? 'Your account is ready. Check your time zone, and choose how Terminus looks and where it starts, or do it later from the menu.'
           : `Signed in as ${fullName(me)}.`}
       </p>
       <ProfileForm welcome={welcome} />
@@ -51,6 +55,7 @@ function ProfileForm({ welcome }: { welcome: boolean }) {
       theme: data.get('theme'),
       startPage: data.get('startPage'),
       issueView: data.get('issueView'),
+      timeZone: data.get('timeZone'),
     };
     const before = { ...initial, theme: me.theme };
     const patch: UserPatch = Object.fromEntries(
@@ -86,6 +91,7 @@ function ProfileForm({ welcome }: { welcome: boolean }) {
       </div>
       <InputField name="email" label="Email" type="email" required maxLength={254} ring={ring} error={errors.email} defaultValue={initial.email} autoComplete="email" />
       <Divider />
+      <SelectField name="timeZone" label="Time zone" hint="for event times and today’s date" required ring={ring} error={errors.timeZone} defaultValue={initial.timeZone} options={zoneOptions(initial.timeZone)} />
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* The key makes it follow a choice in the header menu. */}
         <SelectField key={me.theme} name="theme" label="Theme" ring={ring} error={errors.theme} defaultValue={me.theme} options={themes} />

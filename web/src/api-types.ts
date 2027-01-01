@@ -73,13 +73,13 @@ export interface paths {
         };
         /**
          * List events
-         * @description Returns events ordered by start time. Use `from` and `to` to limit the result to a range of days in US Central.
+         * @description Returns events ordered by start time. Use `from` and `to` to limit the result to events that take place in a range of days in your account's time zone, including one that began the day before.
          */
         get: operations["list-events"];
         put?: never;
         /**
          * Create an event
-         * @description Creates an event. The date and times are in US Central, and the event must end after it starts on the same day.
+         * @description Creates an event. Its dates and times are read in the given timeZone. It must end after it starts, and can last 24 hours at most.
          */
         post: operations["create-event"];
         delete?: never;
@@ -102,7 +102,7 @@ export interface paths {
         get: operations["get-event"];
         /**
          * Update an event
-         * @description Replaces every editable field of an event. Optional fields that are left out are cleared. If the event has changed since the given updatedAt, the request is refused with 409 and nothing is saved.
+         * @description Replaces every editable field of an event. Optional fields that are left out are cleared. If the event has changed since the given updatedAt, the request is refused with 409 and nothing is saved. The dates and times are read in the given timeZone, even if the account's has changed.
          */
         put: operations["update-event"];
         post?: never;
@@ -295,7 +295,7 @@ export interface components {
             createdAt: string;
             /**
              * Format: date
-             * @description Day of the event in US Central (America/Chicago), as YYYY-MM-DD.
+             * @description Day that the event starts, in timeZone, as YYYY-MM-DD.
              * @example 2026-07-16
              */
             date: string;
@@ -305,7 +305,13 @@ export interface components {
              */
             description?: string;
             /**
-             * @description End time in US Central (America/Chicago), as 24-hour HH:MM. Must be after the start time.
+             * Format: date
+             * @description Day that the event ends, in timeZone, as YYYY-MM-DD.
+             * @example 2026-07-16
+             */
+            endDate: string;
+            /**
+             * @description End time in timeZone, as 24-hour HH:MM. The event must end after it starts, and within 24 hours.
              * @example 11:00
              */
             endTime: string;
@@ -321,10 +327,15 @@ export interface components {
              */
             location?: string;
             /**
-             * @description Start time in US Central (America/Chicago), as 24-hour HH:MM.
+             * @description Start time in timeZone, as 24-hour HH:MM.
              * @example 10:00
              */
             startTime: string;
+            /**
+             * @description IANA name of the time zone that these dates and times are in. Responses use your account's. It is not stored with the event.
+             * @example America/Chicago
+             */
+            timeZone: string;
             /**
              * @description Event title.
              * @example Sprint Planning
@@ -353,7 +364,7 @@ export interface components {
             category?: "meeting" | "workshop" | "social" | "deadline";
             /**
              * Format: date
-             * @description Day of the event in US Central (America/Chicago), as YYYY-MM-DD.
+             * @description Day that the event starts, in timeZone, as YYYY-MM-DD.
              * @example 2026-07-16
              */
             date: string;
@@ -363,7 +374,13 @@ export interface components {
              */
             description?: string;
             /**
-             * @description End time in US Central (America/Chicago), as 24-hour HH:MM. Must be after the start time.
+             * Format: date
+             * @description Day that the event ends, in timeZone, as YYYY-MM-DD.
+             * @example 2026-07-16
+             */
+            endDate: string;
+            /**
+             * @description End time in timeZone, as 24-hour HH:MM. The event must end after it starts, and within 24 hours.
              * @example 11:00
              */
             endTime: string;
@@ -373,10 +390,15 @@ export interface components {
              */
             location?: string;
             /**
-             * @description Start time in US Central (America/Chicago), as 24-hour HH:MM.
+             * @description Start time in timeZone, as 24-hour HH:MM.
              * @example 10:00
              */
             startTime: string;
+            /**
+             * @description IANA name of the time zone that these dates and times are in. Responses use your account's. It is not stored with the event.
+             * @example America/Chicago
+             */
+            timeZone: string;
             /**
              * @description Event title.
              * @example Sprint Planning
@@ -399,7 +421,7 @@ export interface components {
             category?: "meeting" | "workshop" | "social" | "deadline";
             /**
              * Format: date
-             * @description Day of the event in US Central (America/Chicago), as YYYY-MM-DD.
+             * @description Day that the event starts, in timeZone, as YYYY-MM-DD.
              * @example 2026-07-16
              */
             date: string;
@@ -409,7 +431,13 @@ export interface components {
              */
             description?: string;
             /**
-             * @description End time in US Central (America/Chicago), as 24-hour HH:MM. Must be after the start time.
+             * Format: date
+             * @description Day that the event ends, in timeZone, as YYYY-MM-DD.
+             * @example 2026-07-16
+             */
+            endDate: string;
+            /**
+             * @description End time in timeZone, as 24-hour HH:MM. The event must end after it starts, and within 24 hours.
              * @example 11:00
              */
             endTime: string;
@@ -419,10 +447,15 @@ export interface components {
              */
             location?: string;
             /**
-             * @description Start time in US Central (America/Chicago), as 24-hour HH:MM.
+             * @description Start time in timeZone, as 24-hour HH:MM.
              * @example 10:00
              */
             startTime: string;
+            /**
+             * @description IANA name of the time zone that these dates and times are in. Responses use your account's. It is not stored with the event.
+             * @example America/Chicago
+             */
+            timeZone: string;
             /**
              * @description Event title.
              * @example Sprint Planning
@@ -777,6 +810,11 @@ export interface components {
              */
             theme: "system" | "light" | "dark";
             /**
+             * @description IANA time zone to start with, usually the browser's. US Central (America/Chicago) is used if it is left out or unknown.
+             * @example America/New_York
+             */
+            timeZone?: string;
+            /**
              * @description Name to sign in with. Saved in lowercase, and can't be changed.
              * @example sam-lee
              */
@@ -821,6 +859,11 @@ export interface components {
              * @enum {string}
              */
             theme: "system" | "light" | "dark";
+            /**
+             * @description Time zone that event times are entered and shown in, as an IANA name.
+             * @example America/New_York
+             */
+            timeZone: string;
             /**
              * @description Name to sign in with. It can't be changed.
              * @example sam-lee
@@ -867,6 +910,11 @@ export interface components {
              * @enum {string}
              */
             theme?: "system" | "light" | "dark";
+            /**
+             * @description Time zone that event times are entered and shown in, as an IANA name.
+             * @example America/New_York
+             */
+            timeZone?: string;
         };
     };
     responses: never;
@@ -1003,9 +1051,9 @@ export interface operations {
     "list-events": {
         parameters: {
             query?: {
-                /** @description First day to include, in US Central, as YYYY-MM-DD. */
+                /** @description First day to include, in your account's time zone, as YYYY-MM-DD. */
                 from?: string;
-                /** @description Last day to include, in US Central, as YYYY-MM-DD. */
+                /** @description Last day to include, in your account's time zone, as YYYY-MM-DD. */
                 to?: string;
             };
             header?: never;

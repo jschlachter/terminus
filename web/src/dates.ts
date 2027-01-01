@@ -6,13 +6,17 @@ const parse = (date: string) => new Date(`${date}T00:00:00Z`);
 export const isDate = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(parse(value).getTime());
 
-/** Today in US Central, where every date in Terminus is entered and shown. */
-export const today = () =>
-  new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Chicago' }).format(new Date());
+/** Today in a time zone, normally the account's. */
+export const today = (timeZone: string) =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone }).format(new Date());
 
-/** The time now in US Central, as HH:MM like event times. */
-export const timeNow = () =>
-  new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit' }).format(new Date());
+/** The time now in a time zone, as HH:MM like event times. */
+export const timeNow = (timeZone: string) =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone, hour: '2-digit', minute: '2-digit' }).format(new Date());
+
+/** Whether an event takes place on a day. One that ends at midnight isn't on the day that begins then. */
+export const isOn = (event: { date: string; endDate: string; endTime: string }, day: string) =>
+  event.date === day || (event.date < day && `${event.endDate} ${event.endTime}` > `${day} 00:00`);
 
 /** How long ago a timestamp was, such as "5 minutes ago". */
 export function timeAgo(timestamp: string): string {

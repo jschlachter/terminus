@@ -26,7 +26,7 @@ The command menu lists: New issue, New event, Search issues, Today, Calendar, Is
 ### 1. Store the preference
 - [x] **Change:** add a migration with `single_key_shortcuts boolean NOT NULL DEFAULT true` on `users`. Add it to `PatchUser` in `internal/db/queries.sql`, and as `singleKeyShortcuts` to `User` and `UserPatch` in `internal/api/me.go`. Regenerate the sqlc code and `web/src/api-types.ts`, and add the field to `sam` in `web/src/testing.ts`.
 - `internal/db/sqlc.yaml` maps an optional boolean to `*bool`, as it does for text.
-- The time zone work (ADR 0008) is under way on another branch and also adds migration `00003`. Whichever merges second renumbers its own.
+- The migration is `00004`, because the time zone work (ADR 0008) merged first with `00003`.
 - **Verify:** extend the existing test for changing preferences: the value is on for a new account, false is saved, and changing something else leaves it alone.
 
 ### 2. Shortcuts and the list of them

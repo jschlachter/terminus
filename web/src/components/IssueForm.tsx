@@ -31,7 +31,8 @@ export function IssueForm({ issue: latest, initial, onSaved, onCancel }: {
   const save = useSaveIssue(issue?.id);
   const [tags, setTags] = useState(issue?.tags ?? []);
   const tagsId = useId();
-  const myName = fullName(useMe());
+  const me = useMe();
+  const myName = fullName(me);
   const { data: issues = [] } = useQuery(issuesQuery);
   const values = issue ?? initial;
   const errors = fieldErrors(save.error);
@@ -80,7 +81,7 @@ export function IssueForm({ issue: latest, initial, onSaved, onCancel }: {
       {conflict && <ConflictAlert kind="issue" href={`/issues/${issue?.id}`} />}
       <InputField name="title" label="Title" required ring={ring} error={errors.title} defaultValue={values?.title} placeholder="e.g. Login page throws 500 on invalid credentials" />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <InputField name="date" label="Date submitted" type="date" required ring={ring} error={errors.date} defaultValue={issue?.date ?? today()} />
+        <InputField name="date" label="Date submitted" type="date" required ring={ring} error={errors.date} defaultValue={issue?.date ?? today(me.timeZone)} />
         <SelectField name="status" label="Status" required ring={ring} error={errors.status} defaultValue={issue?.status} options={statuses} />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

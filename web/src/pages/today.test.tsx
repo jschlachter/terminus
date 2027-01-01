@@ -3,8 +3,9 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { Event, Issue } from '../api';
-import { signedInClient } from '../testing';
+import type { Event, Issue, User } from '../api';
+import { isOn } from '../dates';
+import { sam, signedInClient } from '../testing';
 import { EventPage } from './EventPage';
 import { IssuePage } from './IssuePage';
 import { TodayPage } from './TodayPage';
@@ -23,8 +24,8 @@ afterEach(() => {
 
 const saved = '2026-07-15T14:25:00-05:00';
 
-const event = (id: number, title: string, startTime: string, endTime: string): Event => ({
-  id, title, date: '2026-07-15', startTime, endTime, createdAt: saved, updatedAt: saved,
+const event = (id: number, title: string, startTime: string, endTime: string, date = '2026-07-15', endDate = date): Event => ({
+  id, title, date, startTime, endDate, endTime, timeZone: 'America/Chicago', createdAt: saved, updatedAt: saved,
 });
 
 const issue = (id: number, title: string, fields: Partial<Issue> = {}): Issue => ({
@@ -32,7 +33,7 @@ const issue = (id: number, title: string, fields: Partial<Issue> = {}): Issue =>
 });
 
 /** Opens Today, with an API that holds these items. */
-function open({ events = [], issues = [] }: { events?: Event[]; issues?: Issue[] }) {
+function open({ events = [], issues = [], me = sam }: { events?: Event[]; issues?: Issue[]; me?: User }) {
   const api = { eventsDown: false };
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const { pathname, searchParams } = new URL(input, 'http://localhost');
@@ -45,7 +46,7 @@ function open({ events = [], issues = [] }: { events?: Event[]; issues?: Issue[]
     }
     if (id) return Response.json(items.find(item => item.id === Number(id)));
     if (kind === 'issues') return Response.json(issues);
-    return Response.json(events.filter(e => e.date >= searchParams.get('from')! && e.date <= searchParams.get('to')!));
+    return Response.json(events.filter(e => isOn(e, searchParams.get('from')!)));
   });
   // jsdom doesn't implement modal dialogs.
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
@@ -59,7 +60,7 @@ function open({ events = [], issues = [] }: { events?: Event[]; issues?: Issue[]
     ],
     { initialEntries: ['/today'] },
   );
-  const queryClient = signedInClient();
+  const queryClient = signedInClient(me);
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
@@ -87,6 +88,38 @@ test('events leave the page when they end, and the one under way is marked', asy
   vi.setSystemTime('2026-07-15T17:00:00-05:00');
   await act(() => queryClient.refetchQueries());
   await screen.findByText('No more events today.');
+});
+
+test('an event that began yesterday shows until it ends', async () => {
+  const { queryClient } = open({
+    events: [
+      event(1, 'Over', '20:00', '23:00', '2026-07-14'),
+      event(2, 'Migration', '22:00', '15:00', '2026-07-14', '2026-07-15'),
+      event(3, 'Night shift', '20:00', '04:00', '2026-07-15', '2026-07-16'),
+    ],
+  });
+  await screen.findByText('Migration');
+  const rows = () => section('Events').getAllByRole('listitem').map(row => row.textContent);
+  expect(rows()).toEqual([expect.stringMatching(/Migration.*Now/), expect.stringMatching(/04:00 \+1 day.*Night shift/)]);
+  expect(rows()[1]).not.toContain('Now');
+
+  vi.setSystemTime('2026-07-15T21:00:00-05:00');
+  await act(() => queryClient.refetchQueries());
+  await waitFor(() => expect(rows()).toEqual([expect.stringMatching(/Night shift.*Now/)]));
+});
+
+test('events that ended yesterday don’t count as today’s', async () => {
+  open({ events: [event(1, 'Over', '20:00', '23:00', '2026-07-14')] });
+  await screen.findByText('No events today.');
+});
+
+test.each([
+  ['America/Chicago', 'Wednesday, July 15', 'Due Jul 15, 2026'],
+  ['Asia/Kolkata', 'Thursday, July 16', 'Overdue, Jul 15, 2026'],
+])('in %s, today is %s and decides what is overdue', async (timeZone, heading, due) => {
+  open({ issues: [issue(1, 'Late report', { dueDate: '2026-07-15' })], me: { ...sam, timeZone } });
+  await screen.findByRole('heading', { level: 1, name: heading });
+  await screen.findByText(due);
 });
 
 const work = () => [

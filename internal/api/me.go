@@ -23,6 +23,7 @@ type User struct {
 	StartPage          string `json:"startPage" enum:"today,calendar,issues" doc:"Page that the app opens with." example:"today"`
 	IssueView          string `json:"issueView" enum:"all,mine" doc:"Whether the issue list starts with everyone's issues or only this person's." example:"mine"`
 	SingleKeyShortcuts bool   `json:"singleKeyShortcuts" doc:"Whether the shortcuts that are a single key, such as C to create an issue, are on." example:"true"`
+	TimeZone           string `json:"timeZone" doc:"Time zone that event times are entered and shown in, as an IANA name." example:"America/New_York"`
 }
 
 // UserPatch changes a profile or preferences. Nil fields stay as they are.
@@ -34,6 +35,7 @@ type UserPatch struct {
 	StartPage          *string `json:"startPage,omitempty" enum:"today,calendar,issues" doc:"Page that the app opens with." example:"today"`
 	IssueView          *string `json:"issueView,omitempty" enum:"all,mine" doc:"Whether the issue list starts with everyone's issues or only this person's." example:"mine"`
 	SingleKeyShortcuts *bool   `json:"singleKeyShortcuts,omitempty" doc:"Whether the shortcuts that are a single key, such as C to create an issue, are on." example:"true"`
+	TimeZone           *string `json:"timeZone,omitempty" doc:"Time zone that event times are entered and shown in, as an IANA name." example:"America/New_York"`
 }
 
 // PasswordChange replaces a password.
@@ -52,6 +54,7 @@ func userFromRow(row db.User) User {
 		StartPage:          row.StartPage,
 		IssueView:          row.IssueView,
 		SingleKeyShortcuts: row.SingleKeyShortcuts,
+		TimeZone:           row.TimeZone,
 	}
 }
 
@@ -86,6 +89,11 @@ func registerMe(api huma.API, a *accounts) {
 				*text = strings.TrimSpace(*text)
 			}
 		}
+		if in.Body.TimeZone != nil {
+			if _, err := loadZone(*in.Body.TimeZone); err != nil {
+				return nil, invalid(&huma.ErrorDetail{Message: "unknown time zone", Location: "body.timeZone", Value: *in.Body.TimeZone})
+			}
+		}
 		row, err := a.q.PatchUser(ctx, db.PatchUserParams{
 			ID:                 currentSession(ctx).user.ID,
 			Email:              in.Body.Email,
@@ -95,6 +103,7 @@ func registerMe(api huma.API, a *accounts) {
 			StartPage:          in.Body.StartPage,
 			IssueView:          in.Body.IssueView,
 			SingleKeyShortcuts: in.Body.SingleKeyShortcuts,
+			TimeZone:           in.Body.TimeZone,
 		})
 		if err != nil {
 			return nil, userError(err)

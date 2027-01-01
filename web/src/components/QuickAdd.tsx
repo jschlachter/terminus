@@ -30,7 +30,7 @@ export function QuickAdd({ draft, onChange, buttonRef }: {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const messages = useMessage();
-  const reporter = fullName(useMe());
+  const me = useMe();
   const [open, setOpen] = useState(false);
   // Kept here and not in the dialog, so that a save still finishes if the dialog is closed.
   const save = useSaveIssue();
@@ -49,10 +49,10 @@ export function QuickAdd({ draft, onChange, buttonRef }: {
     messages.dismiss();
     const input: IssueInput = {
       title: draft.title.trim(),
-      date: today(),
+      date: today(me.timeZone),
       status: 'open',
       priority: (draft.priority || undefined) as IssueInput['priority'],
-      reporter,
+      reporter: fullName(me),
       assignee: draft.assignee.trim() || undefined,
       dueDate: draft.dueDate || undefined,
     };
@@ -94,7 +94,7 @@ export function QuickAdd({ draft, onChange, buttonRef }: {
       {open && (
         <QuickAddDialog
           draft={draft}
-          reporter={reporter}
+          reporter={fullName(me)}
           titleRef={title}
           pending={save.isPending}
           error={save.error}

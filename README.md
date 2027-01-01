@@ -8,7 +8,7 @@ Terminus is a self-hosted team calendar and issue tracker. It is a React app ser
 ## Features
 
 - **Accounts:** people create their own account and sign in with their username or email address. Reading or changing anything requires signing in, and everyone who is signed in can do the same things. A meter helps choose a strong password.
-- **Preferences:** each account has a theme, a start page, and a choice between everyone's issues and "My issues" for the issue list. They follow you to other browsers.
+- **Preferences:** each account has a time zone, a theme, a start page, and a choice between everyone's issues and "My issues" for the issue list. They follow you to other browsers.
 - **Today:** a page that shows what's left of today's events, the issues that need attention, with your own first, and what changed last.
 - **Work-week calendar:** meetings, workshops, social events and deadlines grouped by day, with a week picker and the issues due that week.
 - **Issue tracker:** issues with status, priority, category, assignee, due date and tags, a quick way to add one from any page, and a dialog for recording how each was resolved. Status, priority and assignee can be changed without opening the form. The list shows what needs attention first, with search and filters you can bookmark and share.
@@ -18,7 +18,7 @@ Terminus is a self-hosted team calendar and issue tracker. It is a React app ser
 - **Markdown** in event and issue details.
 - **Documented HTTP API** with a page for trying it out.
 
-Event times are entered and shown in US Central (`America/Chicago`) for everyone.
+Event times are entered and shown in the time zone on your account, and "today" is your own day. A new account starts with its browser's time zone, and you can change it under "Profile and preferences".
 
 ## Development
 
@@ -100,7 +100,7 @@ Every operation except registering and signing in needs a session cookie. Sign i
 
 ## Importing Markdown
 
-`terminus import <dir>` loads `events/YYYY/MM/*.md` and `issues/YYYY/MM/*.md` from a directory laid out like [`content/`](content). Frontmatter fields have the same names as in the API. The import runs in one transaction and refuses to start if the database already has any events or issues.
+`terminus import <dir>` loads `events/YYYY/MM/*.md` and `issues/YYYY/MM/*.md` from a directory laid out like [`content/`](content). Frontmatter fields have the same names as in the API, and event times are read as US Central (`America/Chicago`). The import runs in one transaction and refuses to start if the database already has any events or issues.
 
 ## Deployment
 
