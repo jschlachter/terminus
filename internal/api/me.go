@@ -15,23 +15,25 @@ import (
 
 // User is the account that is signed in.
 type User struct {
-	Username  string `json:"username" doc:"Name to sign in with. It can't be changed." example:"sam-lee"`
-	Email     string `json:"email" doc:"Email address. Nothing checks that it belongs to this person." example:"sam@example.com"`
-	FirstName string `json:"firstName" doc:"First name." example:"Sam"`
-	LastName  string `json:"lastName" doc:"Last name." example:"Lee"`
-	Theme     string `json:"theme" enum:"system,light,dark" doc:"Color theme. System follows the device's setting." example:"dark"`
-	StartPage string `json:"startPage" enum:"today,calendar,issues" doc:"Page that the app opens with." example:"today"`
-	IssueView string `json:"issueView" enum:"all,mine" doc:"Whether the issue list starts with everyone's issues or only this person's." example:"mine"`
+	Username           string `json:"username" doc:"Name to sign in with. It can't be changed." example:"sam-lee"`
+	Email              string `json:"email" doc:"Email address. Nothing checks that it belongs to this person." example:"sam@example.com"`
+	FirstName          string `json:"firstName" doc:"First name." example:"Sam"`
+	LastName           string `json:"lastName" doc:"Last name." example:"Lee"`
+	Theme              string `json:"theme" enum:"system,light,dark" doc:"Color theme. System follows the device's setting." example:"dark"`
+	StartPage          string `json:"startPage" enum:"today,calendar,issues" doc:"Page that the app opens with." example:"today"`
+	IssueView          string `json:"issueView" enum:"all,mine" doc:"Whether the issue list starts with everyone's issues or only this person's." example:"mine"`
+	SingleKeyShortcuts bool   `json:"singleKeyShortcuts" doc:"Whether the shortcuts that are a single key, such as C to create an issue, are on." example:"true"`
 }
 
 // UserPatch changes a profile or preferences. Nil fields stay as they are.
 type UserPatch struct {
-	Email     *string `json:"email,omitempty" format:"email" maxLength:"254" doc:"Email address, which also works for signing in." example:"sam@example.com"`
-	FirstName *string `json:"firstName,omitempty" pattern:"\\S" patternDescription:"non-blank" maxLength:"100" doc:"First name." example:"Sam"`
-	LastName  *string `json:"lastName,omitempty" pattern:"\\S" patternDescription:"non-blank" maxLength:"100" doc:"Last name." example:"Lee"`
-	Theme     *string `json:"theme,omitempty" enum:"system,light,dark" doc:"Color theme. System follows the device's setting." example:"dark"`
-	StartPage *string `json:"startPage,omitempty" enum:"today,calendar,issues" doc:"Page that the app opens with." example:"today"`
-	IssueView *string `json:"issueView,omitempty" enum:"all,mine" doc:"Whether the issue list starts with everyone's issues or only this person's." example:"mine"`
+	Email              *string `json:"email,omitempty" format:"email" maxLength:"254" doc:"Email address, which also works for signing in." example:"sam@example.com"`
+	FirstName          *string `json:"firstName,omitempty" pattern:"\\S" patternDescription:"non-blank" maxLength:"100" doc:"First name." example:"Sam"`
+	LastName           *string `json:"lastName,omitempty" pattern:"\\S" patternDescription:"non-blank" maxLength:"100" doc:"Last name." example:"Lee"`
+	Theme              *string `json:"theme,omitempty" enum:"system,light,dark" doc:"Color theme. System follows the device's setting." example:"dark"`
+	StartPage          *string `json:"startPage,omitempty" enum:"today,calendar,issues" doc:"Page that the app opens with." example:"today"`
+	IssueView          *string `json:"issueView,omitempty" enum:"all,mine" doc:"Whether the issue list starts with everyone's issues or only this person's." example:"mine"`
+	SingleKeyShortcuts *bool   `json:"singleKeyShortcuts,omitempty" doc:"Whether the shortcuts that are a single key, such as C to create an issue, are on." example:"true"`
 }
 
 // PasswordChange replaces a password.
@@ -42,13 +44,14 @@ type PasswordChange struct {
 
 func userFromRow(row db.User) User {
 	return User{
-		Username:  row.Username,
-		Email:     row.Email,
-		FirstName: row.FirstName,
-		LastName:  row.LastName,
-		Theme:     row.Theme,
-		StartPage: row.StartPage,
-		IssueView: row.IssueView,
+		Username:           row.Username,
+		Email:              row.Email,
+		FirstName:          row.FirstName,
+		LastName:           row.LastName,
+		Theme:              row.Theme,
+		StartPage:          row.StartPage,
+		IssueView:          row.IssueView,
+		SingleKeyShortcuts: row.SingleKeyShortcuts,
 	}
 }
 
@@ -84,13 +87,14 @@ func registerMe(api huma.API, a *accounts) {
 			}
 		}
 		row, err := a.q.PatchUser(ctx, db.PatchUserParams{
-			ID:        currentSession(ctx).user.ID,
-			Email:     in.Body.Email,
-			FirstName: in.Body.FirstName,
-			LastName:  in.Body.LastName,
-			Theme:     in.Body.Theme,
-			StartPage: in.Body.StartPage,
-			IssueView: in.Body.IssueView,
+			ID:                 currentSession(ctx).user.ID,
+			Email:              in.Body.Email,
+			FirstName:          in.Body.FirstName,
+			LastName:           in.Body.LastName,
+			Theme:              in.Body.Theme,
+			StartPage:          in.Body.StartPage,
+			IssueView:          in.Body.IssueView,
+			SingleKeyShortcuts: in.Body.SingleKeyShortcuts,
 		})
 		if err != nil {
 			return nil, userError(err)

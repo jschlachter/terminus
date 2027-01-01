@@ -1,13 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
-import { Link, Navigate, Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { Link, Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { isSignedOut, meQuery, useMe } from '../api';
-import { issuesPath } from '../me';
+import { issuesPath, myIssuesPath } from '../me';
+import { focusIssueSearch } from '../pages/IssueListPage';
 import { setTheme } from '../theme';
+import { CommandMenu } from './CommandMenu';
 import { Icon, type IconName } from './Icon';
 import { MessageProvider, MessageRegion } from './Message';
 import { LoadStatus } from './page';
 import { emptyDraft, QuickAdd } from './QuickAdd';
+import { type Command, ShortcutsDialog, useShortcuts } from './Shortcuts';
 import { UserMenu } from './UserMenu';
 
 export interface LayoutContext {
@@ -34,18 +38,43 @@ function App({ signedOut }: { signedOut: boolean }) {
   // The account's theme replaces this browser's copy when it loads or changes.
   useEffect(() => setTheme(me.theme), [me.theme]);
   const [draft, setDraft] = useState(emptyDraft);
+  const newIssue = useRef<HTMLButtonElement>(null);
+  const [dialog, setDialog] = useState<'commands' | 'shortcuts'>();
+  useEffect(() => setDialog(undefined), [pathname]);
+
+  const navigate = useNavigate();
+  const commands: Command[] = [
+    { name: 'New issue', key: 'c', run: () => newIssue.current!.click() },
+    { name: 'New event', run: () => navigate('/events/new') },
+    {
+      name: 'Search issues',
+      key: '/',
+      run: () => {
+        if (!focusIssueSearch()) navigate(issuesPath(me), { state: { search: true } });
+      },
+    },
+    { name: 'Today', run: () => navigate('/today') },
+    { name: 'Calendar', run: () => navigate('/calendar') },
+    { name: 'Issues', run: () => navigate(issuesPath(me)) },
+    { name: 'My issues', run: () => navigate(myIssuesPath(me)) },
+    { name: 'Profile and preferences', run: () => navigate('/profile') },
+    { name: 'Keyboard shortcuts', key: '?', run: () => setDialog('shortcuts') },
+    { name: 'Sign out', run: () => navigate('/sign-out') },
+  ];
+  useShortcuts(commands, () => setDialog('commands'));
+
   return (
     <MessageProvider>
       <header className="sticky top-0 z-50 border-b border-line bg-page/90 backdrop-blur-sm">
         <div className="max-w-3xl mx-auto px-4 md:px-6 h-10 flex items-center justify-end gap-2 border-b border-line">
-          <UserMenu />
+          <UserMenu onCommandMenu={() => setDialog('commands')} onShortcuts={() => setDialog('shortcuts')} />
         </div>
         <nav>
           <div className="max-w-3xl mx-auto px-4 md:px-6 flex items-center gap-0.5 sm:gap-1 h-12">
             <NavTab to="/today" icon="clock" label="Today" active={pathname === '/today'} />
             <NavTab to="/calendar" icon="calendar" label="Calendar" active={pathname === '/calendar' || pathname.startsWith('/events')} />
             <NavTab to={issuesPath(me)} icon="alert" label="Issues" active={pathname.startsWith('/issues')} />
-            <QuickAdd draft={draft} onChange={setDraft} />
+            <QuickAdd draft={draft} onChange={setDraft} buttonRef={newIssue} />
           </div>
         </nav>
         {signedOut && (
@@ -63,6 +92,18 @@ function App({ signedOut }: { signedOut: boolean }) {
         </div>
       </div>
       <ScrollRestoration />
+      {dialog === 'commands' && (
+        <CommandMenu
+          commands={commands}
+          showKeys={me.singleKeyShortcuts}
+          onRun={command => {
+            flushSync(() => setDialog(undefined)); // Returns focus to the page before the command moves it.
+            command.run();
+          }}
+          onClose={() => setDialog(undefined)}
+        />
+      )}
+      {dialog === 'shortcuts' && <ShortcutsDialog commands={commands} onClose={() => setDialog(undefined)} />}
     </MessageProvider>
   );
 }

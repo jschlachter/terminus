@@ -75,6 +75,7 @@ SET email = COALESCE(sqlc.narg('email'), email),
     theme = COALESCE(sqlc.narg('theme'), theme),
     start_page = COALESCE(sqlc.narg('start_page'), start_page),
     issue_view = COALESCE(sqlc.narg('issue_view'), issue_view),
+    single_key_shortcuts = COALESCE(sqlc.narg('single_key_shortcuts'), single_key_shortcuts),
     updated_at = now()
 WHERE id = sqlc.arg('id')
 RETURNING *;

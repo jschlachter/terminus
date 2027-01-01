@@ -5,7 +5,7 @@ import { meQuery, type User } from './api';
 
 export const sam: User = {
   username: 'sam', email: 'sam@example.com', firstName: 'Sam', lastName: 'Lee',
-  theme: 'system', startPage: 'today', issueView: 'all',
+  theme: 'system', startPage: 'today', issueView: 'all', singleKeyShortcuts: true,
 };
 
 /** A query client with this user signed in, for tests that render pages without Layout. */

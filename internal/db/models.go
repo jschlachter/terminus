@@ -51,15 +51,16 @@ type Session struct {
 }
 
 type User struct {
-	ID           int64
-	Username     string
-	Email        string
-	FirstName    string
-	LastName     string
-	PasswordHash string
-	Theme        string
-	StartPage    string
-	IssueView    string
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	ID                 int64
+	Username           string
+	Email              string
+	FirstName          string
+	LastName           string
+	PasswordHash       string
+	Theme              string
+	StartPage          string
+	IssueView          string
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	SingleKeyShortcuts bool
 }

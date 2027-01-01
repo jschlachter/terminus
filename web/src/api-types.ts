@@ -805,6 +805,11 @@ export interface components {
              */
             lastName: string;
             /**
+             * @description Whether the shortcuts that are a single key, such as C to create an issue, are on.
+             * @example true
+             */
+            singleKeyShortcuts: boolean;
+            /**
              * @description Page that the app opens with.
              * @example today
              * @enum {string}
@@ -845,6 +850,11 @@ export interface components {
              * @example Lee
              */
             lastName?: string;
+            /**
+             * @description Whether the shortcuts that are a single key, such as C to create an issue, are on.
+             * @example true
+             */
+            singleKeyShortcuts?: boolean;
             /**
              * @description Page that the app opens with.
              * @example today

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Link, useNavigationType, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router';
 import { type Issue, issuesQuery, useMe } from '../api';
 import { Icon } from '../components/Icon';
 import { IssueRow } from '../components/IssueRow';
@@ -32,6 +32,15 @@ const priorityOptions = {
 
 // Stands for no priority or assignee parameter, because an empty one means none is set.
 const any = '*';
+
+const searchBoxId = 'issue-search';
+
+/** Moves focus to the search box. Returns false if the list isn't open. */
+export function focusIssueSearch() {
+  const box = document.getElementById(searchBoxId);
+  box?.focus();
+  return box !== null;
+}
 
 export function IssueListPage() {
   // Render after every refresh, even one without changes, so that issues become overdue at midnight.
@@ -81,6 +90,12 @@ export function IssueListPage() {
   useEffect(() => {
     if (navigationType !== 'REPLACE') searchBox.current!.value = search;
   }, [search, navigationType]);
+
+  // Opened to search. Coming back to the list later is a POP, which leaves focus alone.
+  const { state } = useLocation();
+  useEffect(() => {
+    if (state?.search && navigationType === 'PUSH') searchBox.current!.focus();
+  }, []);
 
   /** Closes the resolve dialog. If the change removes the issue from this view, says where it went and moves focus on. */
   const onSaved = (issue: Issue) => {
@@ -136,6 +151,7 @@ export function IssueListPage() {
       <div role="search" className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
         <input
           ref={searchBox}
+          id={searchBoxId}
           type="search"
           aria-label="Search issues"
           placeholder="Search issues"
