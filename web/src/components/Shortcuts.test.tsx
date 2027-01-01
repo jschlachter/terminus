@@ -75,15 +75,20 @@ test('/ opens the account’s issue list with focus in an empty search box, and 
   expect(document.activeElement).not.toBe(await searchBox());
 });
 
-test('T opens Today, and again there adds nothing to go back through', async () => {
-  const { user, router, at } = await open('/calendar');
-  await user.keyboard('{Shift>}T{/Shift}');
-  await at('/calendar');
-  await user.keyboard('t');
-  await at('/today');
-  await user.keyboard('t');
+test.each([
+  ['t', '/today'],
+  ['l', '/calendar'],
+  ['i', '/issues?assignee=Sam+Lee'],
+])('%s opens %s, and again there adds nothing to go back through', async (key, path) => {
+  account = { ...sam, issueView: 'mine' };
+  const { user, router, at } = await open('/profile');
+  await user.keyboard(`{Shift>}${key.toUpperCase()}{/Shift}`);
+  await at('/profile');
+  await user.keyboard(key);
+  await at(path);
+  await user.keyboard(key);
   await act(() => router.navigate(-1));
-  await at('/calendar');
+  await at('/profile');
 });
 
 test('/ on the issue list keeps its filters', async () => {

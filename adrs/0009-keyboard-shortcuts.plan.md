@@ -17,6 +17,8 @@ From any page, people can create an issue, search issues, go to another page and
 | `C` | Opens the "New issue" dialog | Ignored | Yes |
 | `/` | Goes to the issue search box | Ignored | Yes |
 | `T` | Goes to Today | Ignored | Yes |
+| `L` | Goes to the calendar, as `C` is taken | Ignored | Yes |
+| `I` | Goes to the issue list, in the account's preferred view | Ignored | Yes |
 | `?` | Lists the shortcuts | Ignored | Yes |
 | `⌘K` or `Ctrl+K` | Opens the command menu | Works in fields, ignored in dialogs | No |
 

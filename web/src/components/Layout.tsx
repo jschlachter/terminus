@@ -34,7 +34,7 @@ export function Layout() {
 
 function App({ signedOut }: { signedOut: boolean }) {
   const me = useMe();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   // The account's theme replaces this browser's copy when it loads or changes.
   useEffect(() => setTheme(me.theme), [me.theme]);
   const [draft, setDraft] = useState(emptyDraft);
@@ -43,6 +43,8 @@ function App({ signedOut }: { signedOut: boolean }) {
   useEffect(() => setDialog(undefined), [pathname]);
 
   const navigate = useNavigate();
+  /** Opens a page. Like a link, it adds no history entry when the page is already open. */
+  const visit = (path: string) => navigate(path, { replace: path === pathname + search });
   const commands: Command[] = [
     { name: 'New issue', key: 'c', run: () => newIssue.current!.click() },
     { name: 'New event', run: () => navigate('/events/new') },
@@ -53,10 +55,9 @@ function App({ signedOut }: { signedOut: boolean }) {
         if (!focusIssueSearch()) navigate(issuesPath(me), { state: { search: true } });
       },
     },
-    // Like a link, it adds no history entry when the page is already open.
-    { name: 'Today', key: 't', run: () => navigate('/today', { replace: pathname === '/today' }) },
-    { name: 'Calendar', run: () => navigate('/calendar') },
-    { name: 'Issues', run: () => navigate(issuesPath(me)) },
+    { name: 'Today', key: 't', run: () => visit('/today') },
+    { name: 'Calendar', key: 'l', run: () => visit('/calendar') },
+    { name: 'Issues', key: 'i', run: () => visit(issuesPath(me)) },
     { name: 'My issues', run: () => navigate(myIssuesPath(me)) },
     { name: 'Profile and preferences', run: () => navigate('/profile') },
     { name: 'Keyboard shortcuts', key: '?', run: () => setDialog('shortcuts') },
