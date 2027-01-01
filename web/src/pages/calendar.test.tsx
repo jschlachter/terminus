@@ -104,6 +104,7 @@ test('an event that ends the next day is listed on both days, and counted once',
   ]);
   expect(rows[1]).not.toContain('+1 day');
   screen.getByText('1 event scheduled');
+  screen.getByText('Updated just now');
 });
 
 test('an event that ends at midnight is not on the next day', async () => {

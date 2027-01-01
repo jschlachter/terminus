@@ -9,6 +9,7 @@ import { useMessage } from '../components/Message';
 import { backTo, LoadStatus, PageTitle } from '../components/page';
 import { StatusMenu } from '../components/QuickEdit';
 import { ResolveDialog } from '../components/ResolveDialog';
+import { Updated } from '../components/Updated';
 import { today } from '../dates';
 import { assigneesOf, filterIssues, type IssueFilters, sortByAttention, sortNewest } from '../issues';
 import { fullName } from '../me';
@@ -44,7 +45,7 @@ export function focusIssueSearch() {
 
 export function IssueListPage() {
   // Render after every refresh, even one without changes, so that issues become overdue at midnight.
-  const { data: issues, error, isPaused } = useQuery({ ...issuesQuery, notifyOnChangeProps: 'all' });
+  const { data: issues, dataUpdatedAt, error, isPaused } = useQuery({ ...issuesQuery, notifyOnChangeProps: 'all' });
   const [params, setParams] = useSearchParams();
   const searchBox = useRef<HTMLInputElement>(null);
   const messages = useMessage();
@@ -191,7 +192,11 @@ export function IssueListPage() {
           {issues && issues.length > 0 && <p>Showing {shown.length} of {issues.length} issue{issues.length === 1 ? '' : 's'}</p>}
           {issues && (error || isPaused) && <p className="text-amber-ink">Couldn’t refresh. This list may be out of date.</p>}
         </div>
-        {filtered && <button type="button" onClick={clear} className={`${linkClass} shrink-0`}>Clear filters</button>}
+        {/* Outside the status, so that screen readers don't announce it as it counts. */}
+        <div className="shrink-0 flex flex-col sm:flex-row items-end sm:gap-4">
+          <Updated at={[dataUpdatedAt]} />
+          {filtered && <button type="button" onClick={clear} className={linkClass}>Clear filters</button>}
+        </div>
       </div>
 
       {!issues ? (

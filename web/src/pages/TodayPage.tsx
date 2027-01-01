@@ -5,6 +5,7 @@ import { EventRow } from '../components/EventRow';
 import { Icon } from '../components/Icon';
 import { IssueRow, StatusBadge } from '../components/IssueRow';
 import { backTo, Nothing, PageTitle, Section } from '../components/page';
+import { Updated } from '../components/Updated';
 import { formatDate, timeAgo, timeNow, today } from '../dates';
 import { needsAttention, recentlyChanged } from '../issues';
 import { fullName } from '../me';
@@ -31,9 +32,10 @@ export function TodayPage() {
         <Icon name="clock" className="w-3.5 h-3.5" />
         Today
       </span>
-      <h1 className="text-4xl font-bold tracking-tight text-ink-strong mb-8">
+      <h1 className="text-4xl font-bold tracking-tight text-ink-strong">
         {formatDate(date, { weekday: 'long', month: 'long', day: 'numeric' })}
       </h1>
+      <p className="mt-2 mb-8 min-h-5 text-sm text-ink-muted"><Updated at={[events.dataUpdatedAt, issues.dataUpdatedAt]} /></p>
 
       <Section title="Events" link={<Link to="/calendar" className={linkClass}>Calendar →</Link>} query={events}>
         {remaining?.length ? (

@@ -7,6 +7,7 @@ import { EventRow } from '../components/EventRow';
 import { Icon } from '../components/Icon';
 import { IssueRow } from '../components/IssueRow';
 import { backTo, LoadStatus, Nothing, PageTitle, Section } from '../components/page';
+import { Updated } from '../components/Updated';
 import { WeekPicker } from '../components/WeekPicker';
 import { formatDate, formatDays, isDate, isOn, today, weekOf } from '../dates';
 import { dueBetween } from '../issues';
@@ -24,7 +25,7 @@ export function CalendarPage() {
   const dateParam = params.get('date') ?? '';
   const date = isDate(dateParam) ? dateParam : now;
   const week = weekOf(date);
-  const { data: events, error } = useQuery(eventsQuery(week[0], week[6]));
+  const { data: events, dataUpdatedAt, error } = useQuery(eventsQuery(week[0], week[6]));
   // Saturday and Sunday are only shown when something is on them.
   const days = week.filter((day, i) => i < 5 || events?.some(e => isOn(e, day)));
   const label = formatDays(days);
@@ -63,7 +64,10 @@ export function CalendarPage() {
           </Link>
         </div>
         <h1 className="text-4xl font-bold tracking-tight text-ink-strong">{label}</h1>
-        <p className="mt-2 text-sm text-ink-muted">{events ? `${count(events.length)} scheduled` : '\u00a0'}</p>
+        <p className="mt-2 flex flex-wrap gap-x-4 text-sm text-ink-muted">
+          <span>{events ? `${count(events.length)} scheduled` : '\u00a0'}</span>
+          {events && <Updated at={[dataUpdatedAt, issues.dataUpdatedAt]} />}
+        </p>
       </div>
 
       <WeekPicker date={date} label={label} onChange={d => setParams({ date: d }, { preventScrollReset: true })} />

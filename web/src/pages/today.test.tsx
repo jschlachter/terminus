@@ -153,10 +153,13 @@ test('recent changes say whether an issue was added or updated', async () => {
 test('issues still show when events fail, and a failed refresh keeps the events', async () => {
   const { api, queryClient } = open({ events: day(), issues: work() });
   await screen.findByText('Demo');
+  screen.getByText('Updated just now');
   api.eventsDown = true;
+  vi.setSystemTime('2026-07-15T14:35:00-05:00');
   await act(() => queryClient.refetchQueries());
   await section('Events').findByText(/may be out of date/);
   expect(screen.getByText('Demo')).toBeTruthy();
+  screen.getByText('Updated 5 minutes ago'); // The issues did refresh, but the events are older.
 
   await act(() => queryClient.resetQueries({ queryKey: ['events'] }));
   await section('Events').findByText('Events are down');
