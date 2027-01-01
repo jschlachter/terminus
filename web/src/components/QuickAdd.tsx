@@ -22,7 +22,11 @@ export interface IssueDraft {
 export const emptyDraft: IssueDraft = { title: '', priority: '', assignee: '', dueDate: '' };
 
 /** The header's "New issue" button and its dialog. */
-export function QuickAdd({ draft, onChange }: { draft: IssueDraft; onChange: (draft: IssueDraft) => void }) {
+export function QuickAdd({ draft, onChange, buttonRef }: {
+  draft: IssueDraft;
+  onChange: (draft: IssueDraft) => void;
+  buttonRef: Ref<HTMLButtonElement>;
+}) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const messages = useMessage();
@@ -75,6 +79,7 @@ export function QuickAdd({ draft, onChange }: { draft: IssueDraft; onChange: (dr
   return (
     <>
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => {
           messages.dismiss();

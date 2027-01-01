@@ -10,9 +10,10 @@ const itemClass = 'px-3 py-2 text-sm text-ink hover:bg-raised hover:text-ink-str
 
 export const themes: Record<User['theme'], string> = { system: 'System', light: 'Light', dark: 'Dark' };
 
-export function UserMenu() {
+export function UserMenu({ onCommandMenu, onShortcuts }: { onCommandMenu: () => void; onShortcuts: () => void }) {
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -30,9 +31,26 @@ export function UserMenu() {
     };
   }, [open]);
 
+  /** An item that opens a dialog, which returns focus to the menu's button when it closes. */
+  const dialogItem = (label: string, openDialog: () => void) => (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={() => {
+        button.current!.focus();
+        setOpen(false);
+        openDialog();
+      }}
+      className={`${itemClass} block w-full text-left`}
+    >
+      {label}
+    </button>
+  );
+
   return (
     <div className="relative" ref={container}>
       <button
+        ref={button}
         id="user-menu-btn"
         type="button"
         className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-line-strong bg-raised text-ink hover:text-ink-strong transition-colors"
@@ -52,15 +70,15 @@ export function UserMenu() {
       >
         <Link to="/profile" onClick={() => setOpen(false)} className={`${itemClass} block`} role="menuitem">Profile and preferences</Link>
         <ThemeChoice />
-        {['Keyboard shortcuts', 'Help & feedback'].map(placeholder)}
+        {dialogItem('Command menu', onCommandMenu)}
+        {dialogItem('Keyboard shortcuts', onShortcuts)}
+        <a href="#" className={`${itemClass} block`} role="menuitem">Help & feedback</a>
         <div className="my-1 border-t border-line" />
         <Link to="/sign-out" onClick={() => setOpen(false)} className={`${itemClass} block`} role="menuitem">Sign out</Link>
       </div>
     </div>
   );
 }
-
-const placeholder = (label: string) => <a key={label} href="#" className={`${itemClass} block`} role="menuitem">{label}</a>;
 
 function ThemeChoice() {
   const theme = useTheme();

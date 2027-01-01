@@ -91,7 +91,7 @@ func TestOnlyRegisterAndLoginArePublic(t *testing.T) {
 func TestRegisterAndLogin(t *testing.T) {
 	h := New(dbtest.New(t), testDist, "")
 	cookie := startSession(t, h, "/api/auth/register", `{"username":"Sam-Lee","email":" Sam@Example.com ","firstName":" Sam ","lastName":"Lee","password":"`+testPassword+`","theme":"dark"}`)
-	want := User{Username: "sam-lee", Email: "Sam@Example.com", FirstName: "Sam", LastName: "Lee", Theme: "dark", StartPage: "today", IssueView: "all", TimeZone: Central}
+	want := User{Username: "sam-lee", Email: "Sam@Example.com", FirstName: "Sam", LastName: "Lee", Theme: "dark", StartPage: "today", IssueView: "all", SingleKeyShortcuts: true, TimeZone: Central}
 	if got := call[User](t, withSession(h, cookie), "GET", "/api/me", "", 200); got != want {
 		t.Fatalf("registered %+v, want %+v", got, want)
 	}
@@ -246,6 +246,8 @@ func TestPatchMe(t *testing.T) {
 			t.Fatalf("after %s: %+v, want %+v", body, got, want)
 		}
 	}
+	want.SingleKeyShortcuts = false
+	patch(`{"singleKeyShortcuts":false}`)
 	want.StartPage = "issues"
 	patch(`{"startPage":"issues"}`)
 	want.LastName = "Park"

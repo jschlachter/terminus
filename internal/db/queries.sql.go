@@ -182,7 +182,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) er
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (username, email, first_name, last_name, password_hash, theme, time_zone)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at, time_zone
+RETURNING id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at, time_zone, single_key_shortcuts
 `
 
 type CreateUserParams struct {
@@ -219,6 +219,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TimeZone,
+		&i.SingleKeyShortcuts,
 	)
 	return i, err
 }
@@ -308,7 +309,7 @@ func (q *Queries) GetIssue(ctx context.Context, id int64) (Issue, error) {
 }
 
 const getSessionUser = `-- name: GetSessionUser :one
-SELECT users.id, users.username, users.email, users.first_name, users.last_name, users.password_hash, users.theme, users.start_page, users.issue_view, users.created_at, users.updated_at, users.time_zone FROM users
+SELECT users.id, users.username, users.email, users.first_name, users.last_name, users.password_hash, users.theme, users.start_page, users.issue_view, users.created_at, users.updated_at, users.time_zone, users.single_key_shortcuts FROM users
 JOIN sessions ON sessions.user_id = users.id AND sessions.password_hash = users.password_hash
 WHERE sessions.token_hash = $1 AND sessions.expires_at > now()
 `
@@ -331,12 +332,13 @@ func (q *Queries) GetSessionUser(ctx context.Context, tokenHash []byte) (User, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TimeZone,
+		&i.SingleKeyShortcuts,
 	)
 	return i, err
 }
 
 const getUserByLogin = `-- name: GetUserByLogin :one
-SELECT id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at, time_zone FROM users
+SELECT id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at, time_zone, single_key_shortcuts FROM users
 WHERE username = lower($1) OR lower(email) = lower($1)
 `
 
@@ -357,6 +359,7 @@ func (q *Queries) GetUserByLogin(ctx context.Context, login string) (User, error
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TimeZone,
+		&i.SingleKeyShortcuts,
 	)
 	return i, err
 }
@@ -513,21 +516,23 @@ SET email = COALESCE($1, email),
     theme = COALESCE($4, theme),
     start_page = COALESCE($5, start_page),
     issue_view = COALESCE($6, issue_view),
-    time_zone = COALESCE($7, time_zone),
+    single_key_shortcuts = COALESCE($7, single_key_shortcuts),
+    time_zone = COALESCE($8, time_zone),
     updated_at = now()
-WHERE id = $8
-RETURNING id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at, time_zone
+WHERE id = $9
+RETURNING id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at, time_zone, single_key_shortcuts
 `
 
 type PatchUserParams struct {
-	Email     *string
-	FirstName *string
-	LastName  *string
-	Theme     *string
-	StartPage *string
-	IssueView *string
-	TimeZone  *string
-	ID        int64
+	Email              *string
+	FirstName          *string
+	LastName           *string
+	Theme              *string
+	StartPage          *string
+	IssueView          *string
+	SingleKeyShortcuts *bool
+	TimeZone           *string
+	ID                 int64
 }
 
 func (q *Queries) PatchUser(ctx context.Context, arg PatchUserParams) (User, error) {
@@ -538,6 +543,7 @@ func (q *Queries) PatchUser(ctx context.Context, arg PatchUserParams) (User, err
 		arg.Theme,
 		arg.StartPage,
 		arg.IssueView,
+		arg.SingleKeyShortcuts,
 		arg.TimeZone,
 		arg.ID,
 	)
@@ -555,6 +561,7 @@ func (q *Queries) PatchUser(ctx context.Context, arg PatchUserParams) (User, err
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TimeZone,
+		&i.SingleKeyShortcuts,
 	)
 	return i, err
 }

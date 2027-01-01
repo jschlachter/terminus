@@ -5,9 +5,11 @@ import type { User } from './api';
 /** The name used for Reporter and "My issues". */
 export const fullName = (me: User) => `${me.firstName} ${me.lastName}`;
 
+/** The issues assigned to this person. */
+export const myIssuesPath = (me: User) => `/issues?${new URLSearchParams({ assignee: fullName(me) })}`;
+
 /** The issue list, in the view that the account prefers. */
-export const issuesPath = (me: User) =>
-  me.issueView === 'mine' ? `/issues?${new URLSearchParams({ assignee: fullName(me) })}` : '/issues';
+export const issuesPath = (me: User) => (me.issueView === 'mine' ? myIssuesPath(me) : '/issues');
 
 /** The page that the account starts with. */
 export const startPath = (me: User) => (me.startPage === 'issues' ? issuesPath(me) : `/${me.startPage}`);
