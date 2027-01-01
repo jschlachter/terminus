@@ -182,7 +182,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) er
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (username, email, first_name, last_name, password_hash, theme, time_zone)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at, time_zone, single_key_shortcuts
+RETURNING id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at, time_zone, single_key_shortcuts, seen_until
 `
 
 type CreateUserParams struct {
@@ -220,6 +220,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.UpdatedAt,
 		&i.TimeZone,
 		&i.SingleKeyShortcuts,
+		&i.SeenUntil,
 	)
 	return i, err
 }
@@ -309,7 +310,7 @@ func (q *Queries) GetIssue(ctx context.Context, id int64) (Issue, error) {
 }
 
 const getSessionUser = `-- name: GetSessionUser :one
-SELECT users.id, users.username, users.email, users.first_name, users.last_name, users.password_hash, users.theme, users.start_page, users.issue_view, users.created_at, users.updated_at, users.time_zone, users.single_key_shortcuts FROM users
+SELECT users.id, users.username, users.email, users.first_name, users.last_name, users.password_hash, users.theme, users.start_page, users.issue_view, users.created_at, users.updated_at, users.time_zone, users.single_key_shortcuts, users.seen_until FROM users
 JOIN sessions ON sessions.user_id = users.id AND sessions.password_hash = users.password_hash
 WHERE sessions.token_hash = $1 AND sessions.expires_at > now()
 `
@@ -333,12 +334,44 @@ func (q *Queries) GetSessionUser(ctx context.Context, tokenHash []byte) (User, e
 		&i.UpdatedAt,
 		&i.TimeZone,
 		&i.SingleKeyShortcuts,
+		&i.SeenUntil,
 	)
 	return i, err
 }
 
+const getUnseen = `-- name: GetUnseen :one
+SELECT now()::timestamptz AS as_of,
+    ARRAY(
+        SELECT events.id FROM events
+        LEFT JOIN event_seen ON event_seen.event_id = events.id AND event_seen.user_id = users.id
+        WHERE events.updated_at > GREATEST(users.seen_until, event_seen.seen_at)
+        ORDER BY events.id
+    )::bigint[] AS events,
+    ARRAY(
+        SELECT issues.id FROM issues
+        LEFT JOIN issue_seen ON issue_seen.issue_id = issues.id AND issue_seen.user_id = users.id
+        WHERE issues.updated_at > GREATEST(users.seen_until, issue_seen.seen_at)
+        ORDER BY issues.id
+    )::bigint[] AS issues
+FROM users WHERE users.id = $1
+`
+
+type GetUnseenRow struct {
+	AsOf   time.Time
+	Events []int64
+	Issues []int64
+}
+
+// One statement, so that as_of isn't later than the lists.
+func (q *Queries) GetUnseen(ctx context.Context, userID int64) (GetUnseenRow, error) {
+	row := q.db.QueryRow(ctx, getUnseen, userID)
+	var i GetUnseenRow
+	err := row.Scan(&i.AsOf, &i.Events, &i.Issues)
+	return i, err
+}
+
 const getUserByLogin = `-- name: GetUserByLogin :one
-SELECT id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at, time_zone, single_key_shortcuts FROM users
+SELECT id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at, time_zone, single_key_shortcuts, seen_until FROM users
 WHERE username = lower($1) OR lower(email) = lower($1)
 `
 
@@ -360,6 +393,7 @@ func (q *Queries) GetUserByLogin(ctx context.Context, login string) (User, error
 		&i.UpdatedAt,
 		&i.TimeZone,
 		&i.SingleKeyShortcuts,
+		&i.SeenUntil,
 	)
 	return i, err
 }
@@ -461,6 +495,62 @@ func (q *Queries) ListIssues(ctx context.Context) ([]Issue, error) {
 	return items, nil
 }
 
+const markAllSeen = `-- name: MarkAllSeen :exec
+UPDATE users SET seen_until = GREATEST(seen_until, $1) WHERE id = $2
+`
+
+type MarkAllSeenParams struct {
+	AsOf   time.Time
+	UserID int64
+}
+
+func (q *Queries) MarkAllSeen(ctx context.Context, arg MarkAllSeenParams) error {
+	_, err := q.db.Exec(ctx, markAllSeen, arg.AsOf, arg.UserID)
+	return err
+}
+
+const markEventSeen = `-- name: MarkEventSeen :execrows
+INSERT INTO event_seen (user_id, event_id, seen_at)
+SELECT $1, events.id, $2 FROM events WHERE events.id = $3
+ON CONFLICT (user_id, event_id) DO UPDATE SET seen_at = GREATEST(event_seen.seen_at, excluded.seen_at)
+`
+
+type MarkEventSeenParams struct {
+	UserID int64
+	SeenAt time.Time
+	ID     int64
+}
+
+// Affects no rows if the event doesn't exist. Never goes back to an older version.
+func (q *Queries) MarkEventSeen(ctx context.Context, arg MarkEventSeenParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markEventSeen, arg.UserID, arg.SeenAt, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const markIssueSeen = `-- name: MarkIssueSeen :execrows
+INSERT INTO issue_seen (user_id, issue_id, seen_at)
+SELECT $1, issues.id, $2 FROM issues WHERE issues.id = $3
+ON CONFLICT (user_id, issue_id) DO UPDATE SET seen_at = GREATEST(issue_seen.seen_at, excluded.seen_at)
+`
+
+type MarkIssueSeenParams struct {
+	UserID int64
+	SeenAt time.Time
+	ID     int64
+}
+
+// Affects no rows if the issue doesn't exist. Never goes back to an older version.
+func (q *Queries) MarkIssueSeen(ctx context.Context, arg MarkIssueSeenParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markIssueSeen, arg.UserID, arg.SeenAt, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const patchIssue = `-- name: PatchIssue :one
 UPDATE issues
 SET status = COALESCE($1, status),
@@ -520,7 +610,7 @@ SET email = COALESCE($1, email),
     time_zone = COALESCE($8, time_zone),
     updated_at = now()
 WHERE id = $9
-RETURNING id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at, time_zone, single_key_shortcuts
+RETURNING id, username, email, first_name, last_name, password_hash, theme, start_page, issue_view, created_at, updated_at, time_zone, single_key_shortcuts, seen_until
 `
 
 type PatchUserParams struct {
@@ -562,6 +652,7 @@ func (q *Queries) PatchUser(ctx context.Context, arg PatchUserParams) (User, err
 		&i.UpdatedAt,
 		&i.TimeZone,
 		&i.SingleKeyShortcuts,
+		&i.SeenUntil,
 	)
 	return i, err
 }

@@ -123,3 +123,35 @@ WHERE sessions.token_hash = $1 AND sessions.expires_at > now();
 
 -- name: DeleteSession :exec
 DELETE FROM sessions WHERE token_hash = $1;
+
+-- name: GetUnseen :one
+-- One statement, so that as_of isn't later than the lists.
+SELECT now()::timestamptz AS as_of,
+    ARRAY(
+        SELECT events.id FROM events
+        LEFT JOIN event_seen ON event_seen.event_id = events.id AND event_seen.user_id = users.id
+        WHERE events.updated_at > GREATEST(users.seen_until, event_seen.seen_at)
+        ORDER BY events.id
+    )::bigint[] AS events,
+    ARRAY(
+        SELECT issues.id FROM issues
+        LEFT JOIN issue_seen ON issue_seen.issue_id = issues.id AND issue_seen.user_id = users.id
+        WHERE issues.updated_at > GREATEST(users.seen_until, issue_seen.seen_at)
+        ORDER BY issues.id
+    )::bigint[] AS issues
+FROM users WHERE users.id = sqlc.arg('user_id');
+
+-- name: MarkEventSeen :execrows
+-- Affects no rows if the event doesn't exist. Never goes back to an older version.
+INSERT INTO event_seen (user_id, event_id, seen_at)
+SELECT sqlc.arg('user_id'), events.id, sqlc.arg('seen_at') FROM events WHERE events.id = sqlc.arg('id')
+ON CONFLICT (user_id, event_id) DO UPDATE SET seen_at = GREATEST(event_seen.seen_at, excluded.seen_at);
+
+-- name: MarkIssueSeen :execrows
+-- Affects no rows if the issue doesn't exist. Never goes back to an older version.
+INSERT INTO issue_seen (user_id, issue_id, seen_at)
+SELECT sqlc.arg('user_id'), issues.id, sqlc.arg('seen_at') FROM issues WHERE issues.id = sqlc.arg('id')
+ON CONFLICT (user_id, issue_id) DO UPDATE SET seen_at = GREATEST(issue_seen.seen_at, excluded.seen_at);
+
+-- name: MarkAllSeen :exec
+UPDATE users SET seen_until = GREATEST(seen_until, sqlc.arg('as_of')) WHERE id = sqlc.arg('user_id');

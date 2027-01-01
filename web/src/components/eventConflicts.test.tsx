@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Event } from '../api';
 import { EventPage } from '../pages/EventPage';
-import { signedInClient } from '../testing';
+import { signedInClient, unseenApi } from '../testing';
 
 afterEach(() => {
   cleanup();
@@ -19,9 +19,12 @@ test('an edit is refused, and kept, when the event changed while the form was op
   };
   const changed: Event = { ...original, location: 'Zoom', updatedAt: '2026-07-01T14:30:00.000002Z' };
   let stored = original;
+  const marks = unseenApi();
   vi.stubGlobal('scrollTo', () => {});
   Element.prototype.scrollIntoView = () => {};
-  vi.stubGlobal('fetch', async (_path: string, init: RequestInit) => {
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    const marked = marks.answer(path, init);
+    if (marked) return marked;
     if (init.method !== 'PUT') return Response.json(stored);
     const update = JSON.parse(init.body as string);
     if (update.updatedAt !== stored.updatedAt) return Response.json({ detail: 'changed' }, { status: 409 });

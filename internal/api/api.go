@@ -47,6 +47,7 @@ func register(mux *http.ServeMux, q *db.Queries, signupCode string) huma.API {
 		{Name: "Accounts", Description: "Registering, signing in, and your own profile and preferences."},
 		{Name: "Events", Description: "Calendar events. Dates and times are returned in your account's time zone."},
 		{Name: "Issues", Description: "Tracked problems and requests."},
+		{Name: "Unseen changes", Description: "Which events and issues someone else added or changed since you last saw them."},
 	}
 	// For every operation without a Security list of its own. requireSession enforces it.
 	config.Security = []map[string][]string{{"session": {}}}
@@ -71,6 +72,7 @@ func register(mux *http.ServeMux, q *db.Queries, signupCode string) huma.API {
 	registerMe(api, a)
 	registerEvents(api, q)
 	registerIssues(api, q)
+	registerSeen(api, q)
 	return api
 }
 
@@ -110,8 +112,8 @@ func queryError(err error, kind string) error {
 	return huma.Error500InternalServerError("something went wrong")
 }
 
-func deleteError(deleted int64, err error, kind string) error {
-	if err == nil && deleted == 0 {
+func missingError(affected int64, err error, kind string) error {
+	if err == nil && affected == 0 {
 		err = pgx.ErrNoRows
 	}
 	if err != nil {

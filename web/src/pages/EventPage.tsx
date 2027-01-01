@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Navigate, useNavigate, useParams } from 'react-router';
-import { type Event, eventQuery, isMissing, useDelete } from '../api';
+import { type Event, eventQuery, isMissing, useDelete, useMarkSeen } from '../api';
 import { DeleteDialog } from '../components/DeleteDialog';
 import { EventForm } from '../components/EventForm';
 import { Markdown } from '../components/Markdown';
@@ -71,6 +71,7 @@ function EventDetail({ event }: { event: Event }) {
 }
 
 function EventView({ event }: { event: Event }) {
+  useMarkSeen('events', event); // Not in EventDetail, as an open edit form doesn't show later changes.
   const style = event.category ? eventCategories[event.category] : noEventCategory;
   return (
     <>

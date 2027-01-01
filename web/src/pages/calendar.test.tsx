@@ -1,11 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
-import type { Event, Issue } from '../api';
+import type { Event, Issue, Unseen } from '../api';
 import { isOn, weekOf } from '../dates';
-import { sam, signedInClient } from '../testing';
+import { sam, signedInClient, unseenApi } from '../testing';
 import { CalendarPage } from './CalendarPage';
 import { EventPage } from './EventPage';
 import { IssuePage } from './IssuePage';
@@ -28,9 +28,12 @@ const issue = (id: number, dueDate: string): Issue => ({
 });
 
 /** Opens the app at a path, with an API that holds these events and issues. */
-function open(path: string, events: Event[], issues: Issue[] = [], me = sam) {
+function open(path: string, events: Event[], issues: Issue[] = [], me = sam, unseen: Partial<Unseen> = {}) {
+  const marks = unseenApi(unseen);
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const url = new URL(input, 'http://localhost');
+    const marked = marks.answer(url.pathname, init);
+    if (marked) return marked;
     if (init?.method === 'DELETE') return new Response(null, { status: 204 });
     if (url.pathname === '/api/issues') return Response.json(issues);
     const issueId = url.pathname.match(/^\/api\/issues\/(\d+)$/)?.[1];
@@ -171,4 +174,17 @@ test('the tab is titled after the week, then the event', async () => {
   await waitFor(() => expect(document.title).toBe('Calendar: July 13 – July 17, 2026 · Terminus'));
   await user.click(await screen.findByRole('link', { name: 'Standup' }));
   await waitFor(() => expect(document.title).toBe('Standup · Terminus'));
+});
+
+test('unseen events and due issues are marked, and opening the event clears its mark', async () => {
+  const events = [event(1, 'Standup', '2026-07-13'), event(2, 'Demo', '2026-07-14')];
+  const user = open('/calendar?date=2026-07-15', events, [issue(1, '2026-07-14'), issue(2, '2026-07-14')], sam, { events: [2], issues: [1] });
+  const marked = () => screen.getAllByText('New').map(badge => within(badge.closest('li')!).getByRole('link').textContent);
+  await waitFor(() => expect(marked()).toEqual(['Demo', 'Issue 1']));
+  screen.getByRole('button', { name: 'Mark all as seen' });
+
+  await user.click(screen.getByRole('link', { name: 'Demo' }));
+  await user.click(await screen.findByRole('link', { name: 'Back to calendar' }));
+  await heading('July 13 – July 17, 2026');
+  await waitFor(() => expect(marked()).toEqual(['Issue 1']));
 });

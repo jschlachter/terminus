@@ -1,11 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Issue, IssueUpdate } from '../api';
 import { IssuePage } from '../pages/IssuePage';
-import { signedInClient } from '../testing';
+import { signedInClient, unseenApi } from '../testing';
 
 const original: Issue = {
   id: 1, title: 'Broken', date: '2026-07-18', status: 'open', body: 'Steps',
@@ -16,15 +16,19 @@ const changed: Issue = { ...original, body: 'Better steps', assignee: 'Dev', upd
 /** What the server holds, and the updates it was sent. */
 let stored: Issue;
 let sent: IssueUpdate[];
+let marks: ReturnType<typeof unseenApi>;
 
 beforeEach(() => {
   stored = original;
   sent = [];
+  marks = unseenApi();
   vi.stubGlobal('scrollTo', () => {});
   Element.prototype.scrollIntoView = () => {};
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    const marked = marks.answer(path, init);
+    if (marked) return marked;
     if (path === '/api/issues') return Response.json([stored]);
     if (init.method !== 'PUT') return Response.json(stored);
     const update: IssueUpdate = JSON.parse(init.body as string);
@@ -95,4 +99,22 @@ test('editing an issue without a reporter does not fill in your name', async () 
   await screen.findByRole('button', { name: 'Edit' });
   expect(sent).toHaveLength(1);
   expect(sent[0].reporter).toBeUndefined();
+});
+
+test('each version is marked as seen once its details show, but not while the form covers them', async () => {
+  const { user, refresh } = setup();
+  const seen = () => marks.sent.map(({ body }) => (body as { updatedAt: string }).updatedAt);
+  await user.click(await screen.findByRole('button', { name: 'Edit' }));
+  expect(seen()).toEqual([original.updatedAt]);
+
+  stored = changed;
+  await refresh();
+  expect(seen()).toEqual([original.updatedAt]);
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  await screen.findByText('Better steps');
+  await waitFor(() => expect(seen()).toEqual([original.updatedAt, changed.updatedAt]));
+
+  stored = { ...changed, updatedAt: '2026-07-18T14:30:00.000009Z' };
+  await refresh();
+  await waitFor(() => expect(seen()).toEqual([original.updatedAt, changed.updatedAt, stored.updatedAt]));
 });

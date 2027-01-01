@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Navigate, useNavigate, useParams } from 'react-router';
-import { type Issue, isMissing, issueQuery, useDelete } from '../api';
+import { type Issue, isMissing, issueQuery, useDelete, useMarkSeen } from '../api';
 import { CopyLinkButton } from '../components/CopyLinkButton';
 import { DeleteDialog } from '../components/DeleteDialog';
 import { Icon } from '../components/Icon';
@@ -92,6 +92,7 @@ function IssueDetail({ issue }: { issue: Issue }) {
 }
 
 function IssueView({ issue, onResolve }: { issue: Issue; onResolve: () => void }) {
+  useMarkSeen('issues', issue); // Not in IssueDetail, as an open edit form doesn't show later changes.
   const status = issueStatuses[issue.status];
   const category = issue.category && issueCategories[issue.category];
   return (

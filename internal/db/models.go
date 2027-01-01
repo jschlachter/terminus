@@ -23,6 +23,12 @@ type Event struct {
 	UpdatedAt   time.Time
 }
 
+type EventSeen struct {
+	UserID  int64
+	EventID int64
+	SeenAt  time.Time
+}
+
 type Issue struct {
 	ID             int64
 	Title          string
@@ -41,6 +47,12 @@ type Issue struct {
 	ResolutionType string
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+}
+
+type IssueSeen struct {
+	UserID  int64
+	IssueID int64
+	SeenAt  time.Time
 }
 
 type Session struct {
@@ -64,4 +76,5 @@ type User struct {
 	UpdatedAt          time.Time
 	TimeZone           string
 	SingleKeyShortcuts bool
+	SeenUntil          time.Time
 }

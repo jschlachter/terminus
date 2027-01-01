@@ -6,6 +6,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import type { Issue } from '../api';
 import { IssueListPage } from '../pages/IssueListPage';
 import { IssuePage } from '../pages/IssuePage';
+import { unseenApi } from '../testing';
 import { Layout } from './Layout';
 
 afterEach(() => {
@@ -23,6 +24,8 @@ const issue = (id: number, title: string, fields: Partial<Issue> = {}): Issue =>
 function setup(path: string, ...issues: Issue[]) {
   const api = { issues, failing: false };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const marked = unseenApi().answer(url, init);
+    if (marked) return marked;
     const id = Number(url.match(/^\/api\/issues\/(\d+)$/)?.[1]);
     if (init?.method === 'PATCH' || init?.method === 'PUT') {
       if (api.failing) return Response.json({ detail: 'Down' }, { status: 500 });

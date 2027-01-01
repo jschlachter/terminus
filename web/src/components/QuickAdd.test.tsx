@@ -7,7 +7,7 @@ import type { IssueInput } from '../api';
 import { today } from '../dates';
 import { IssuePage } from '../pages/IssuePage';
 import { NewIssuePage } from '../pages/NewIssuePage';
-import { sam } from '../testing';
+import { sam, unseenApi } from '../testing';
 import { Layout } from './Layout';
 
 afterEach(() => {
@@ -30,6 +30,8 @@ async function setup(path = '/today', saveDelay = 0) {
       return Response.json({ ...issue, id: saved.length });
     }
     if (input === '/api/me') return Response.json(sam);
+    const marked = unseenApi().answer(input, init);
+    if (marked) return marked;
     const id = input.match(/^\/api\/issues\/(\d+)$/)?.[1];
     return Response.json(id ? { ...saved[Number(id) - 1], id: Number(id) } : []);
   });
