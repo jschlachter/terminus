@@ -169,6 +169,7 @@ test('an issue opened directly goes back to the default list', async () => {
 test('a failed refresh keeps the list and says it may be out of date', async () => {
   const { queryClient, api } = open('/issues');
   await shows('Login fails', 'Printer jam');
+  screen.getByText('Updated just now');
   api.down = true;
   await act(() => queryClient.refetchQueries());
   await screen.findByText(/may be out of date/);
