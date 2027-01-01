@@ -8,7 +8,7 @@ import { Icon } from '../components/Icon';
 import { IssueRow } from '../components/IssueRow';
 import { backTo, LoadStatus, Nothing, PageTitle, Section } from '../components/page';
 import { WeekPicker } from '../components/WeekPicker';
-import { formatDate, formatDays, isDate, today, weekOf } from '../dates';
+import { formatDate, formatDays, isDate, isOn, today, weekOf } from '../dates';
 import { dueBetween } from '../issues';
 import { eventCategories } from '../styles';
 
@@ -26,7 +26,7 @@ export function CalendarPage() {
   const week = weekOf(date);
   const { data: events, error } = useQuery(eventsQuery(week[0], week[6]));
   // Saturday and Sunday are only shown when something is on them.
-  const days = week.filter((day, i) => i < 5 || events?.some(e => e.date === day));
+  const days = week.filter((day, i) => i < 5 || events?.some(e => isOn(e, day)));
   const label = formatDays(days);
 
   const issues = useQuery(issuesQuery);
@@ -84,7 +84,7 @@ export function CalendarPage() {
               key={day}
               day={day}
               isToday={day === now}
-              events={events.filter(e => e.date === day)}
+              events={events.filter(e => isOn(e, day))}
               due={due.filter(issue => issue.dueDate === day).length}
               onDue={() => goToDue(day)}
             />
@@ -164,7 +164,7 @@ function Day({ day, isToday, events, due, onDue }: {
       </div>
       {events.length > 0 && (
         <ul className={`divide-y divide-line ${isToday ? 'bg-indigo-500/5' : 'bg-surface/20'}`}>
-          {events.map(event => <EventRow key={event.id} event={event} />)}
+          {events.map(event => <EventRow key={event.id} event={event} day={day} back={`/calendar?date=${day}`} />)}
         </ul>
       )}
     </div>

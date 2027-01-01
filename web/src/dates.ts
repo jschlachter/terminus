@@ -14,6 +14,10 @@ export const today = (timeZone: string) =>
 export const timeNow = (timeZone: string) =>
   new Intl.DateTimeFormat('sv-SE', { timeZone, hour: '2-digit', minute: '2-digit' }).format(new Date());
 
+/** Whether an event takes place on a day. One that ends at midnight isn't on the day that begins then. */
+export const isOn = (event: { date: string; endDate: string; endTime: string }, day: string) =>
+  event.date === day || (event.date < day && `${event.endDate} ${event.endTime}` > `${day} 00:00`);
+
 /** How long ago a timestamp was, such as "5 minutes ago". */
 export function timeAgo(timestamp: string): string {
   const minutes = Math.floor((Date.now() - Date.parse(timestamp)) / 60_000);

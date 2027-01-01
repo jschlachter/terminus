@@ -21,7 +21,7 @@ All tasks ship in one pull request. The web app can't save events between tasks 
 
 ### 2. Events in the account's zone
 - [x] **Change:** in `internal/api/events.go`, add the required fields `endDate` and `timeZone` to `EventInput`. `Params` reads the dates and times in `timeZone`, and refuses an unknown zone, an end that isn't after the start, and an event over 24 hours, each at the right field.
-- `eventFromRow` takes the account's zone, from `currentSession(ctx).user`, and fills in `endDate` and `timeZone`. `list-events` uses the same zone for `from` and `to`. It still selects events by when they start.
+- `eventFromRow` takes the account's zone, from `currentSession(ctx).user`, and fills in `endDate` and `timeZone`. `list-events` uses the same zone for `from` and `to`. It selects events that take place in the range, including one that began the day before.
 - A day starts at 01:00 where the clocks skip midnight, as in Santiago. Go gives 23:00 on the day before, which would put events on the wrong day's list, so `time.go` corrects it.
 - In `internal/importer/importer.go`, set `timeZone` to US Central and `endDate` to `date`. Both have `yaml:"-"`, so the file format stays the same.
 - Remove US Central from the descriptions in `events.go` and `api.go`. Then run `pnpm generate:api`.
@@ -42,7 +42,8 @@ All tasks ship in one pull request. The web app can't save events between tasks 
 - [x] **Change:** give `today` and `timeNow` in `web/src/dates.ts` a required `timeZone` argument, and pass `useMe().timeZone` wherever they are called. The type check finds every call. This covers overdue issues and the default dates on issue forms too.
 - **`EventForm.tsx`:** add an "End date" field, which follows "Date" until they are set apart. Say which zone the times are in. Send the zone that the form opened with: the event's when editing, or the account's when creating.
 - **`EventRow.tsx` and `EventPage.tsx`:** when `endDate` differs from `date`, show "+1 day" beside the end time in lists and the full end date on the event page. The event page also names the zone.
-- **`TodayPage.tsx`:** load yesterday's events too, and show those that haven't ended. Compare the date and time together, both for "ended" and for "Now". "No more events today" must not count events that ended yesterday.
+- **`CalendarPage.tsx`:** list an event on each day it covers. After the first day, say when it began. Count it once in the week's total.
+- **`TodayPage.tsx`:** show events that haven't ended, including one that began yesterday. Compare the date and time together, both for "ended" and for "Now". "No more events today" must not count events that ended yesterday.
 - **Verify:** tests with a fixed clock cover:
   - Two zones where "today" is a different day, on the Today page, the calendar and an overdue issue.
   - An event that began yesterday and is still going, one that ended yesterday, and one that ends tomorrow.

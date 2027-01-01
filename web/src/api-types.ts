@@ -73,7 +73,7 @@ export interface paths {
         };
         /**
          * List events
-         * @description Returns events ordered by start time. Use `from` and `to` to limit the result to events that start in a range of days in your account's time zone.
+         * @description Returns events ordered by start time. Use `from` and `to` to limit the result to events that take place in a range of days in your account's time zone, including one that began the day before.
          */
         get: operations["list-events"];
         put?: never;

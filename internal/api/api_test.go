@@ -341,12 +341,14 @@ func TestListEventsFollowsTheAccountsDays(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			h := inZone(t, dbtest.New(t), "ana", tt.zone)
 			for _, start := range tt.starts {
-				date, clock, _ := strings.Cut(start, " ")
-				next, err := time.Parse(time.DateOnly, date)
+				const layout = time.DateOnly + " " + clockLayout
+				startsAt, err := time.Parse(layout, start)
 				if err != nil {
 					t.Fatal(err)
 				}
-				call[Event](t, h, "POST", "/api/events", zonedEventJSON(start, date, clock, next.AddDate(0, 0, 1).Format(time.DateOnly), "00:30", "UTC"), 201)
+				date, clock, _ := strings.Cut(start, " ")
+				endDate, endClock, _ := strings.Cut(startsAt.Add(time.Minute).Format(layout), " ")
+				call[Event](t, h, "POST", "/api/events", zonedEventJSON(start, date, clock, endDate, endClock, "UTC"), 201)
 			}
 			var got []string
 			for _, event := range call[[]Event](t, h, "GET", "/api/events?from="+tt.day+"&to="+tt.day, "", 200) {
@@ -359,6 +361,25 @@ func TestListEventsFollowsTheAccountsDays(t *testing.T) {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestListEventsIncludesOneFromTheDayBefore(t *testing.T) {
+	h := signedIn(t, dbtest.New(t))
+	call[Event](t, h, "POST", "/api/events", zonedEventJSON("Until midnight", "2026-07-12", "22:00", "2026-07-13", "00:00", Central), 201)
+	call[Event](t, h, "POST", "/api/events", zonedEventJSON("Overnight", "2026-07-12", "22:00", "2026-07-13", "02:00", Central), 201)
+	for day, want := range map[string][]string{
+		"2026-07-12": {"Until midnight", "Overnight"},
+		"2026-07-13": {"Overnight"},
+		"2026-07-14": nil,
+	} {
+		var got []string
+		for _, event := range call[[]Event](t, h, "GET", "/api/events?from="+day+"&to="+day, "", 200) {
+			got = append(got, event.Title)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: got %v, want %v", day, got, want)
+		}
 	}
 }
 

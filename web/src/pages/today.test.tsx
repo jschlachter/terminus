@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Event, Issue, User } from '../api';
+import { isOn } from '../dates';
 import { sam, signedInClient } from '../testing';
 import { EventPage } from './EventPage';
 import { IssuePage } from './IssuePage';
@@ -45,7 +46,7 @@ function open({ events = [], issues = [], me = sam }: { events?: Event[]; issues
     }
     if (id) return Response.json(items.find(item => item.id === Number(id)));
     if (kind === 'issues') return Response.json(issues);
-    return Response.json(events.filter(e => e.date >= searchParams.get('from')! && e.date <= searchParams.get('to')!));
+    return Response.json(events.filter(e => isOn(e, searchParams.get('from')!)));
   });
   // jsdom doesn't implement modal dialogs.
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };

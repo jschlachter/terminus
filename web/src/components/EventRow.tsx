@@ -1,19 +1,21 @@
 import { Link } from 'react-router';
 import type { Event } from '../api';
+import { formatDate } from '../dates';
 import { eventCategories, noEventCategory } from '../styles';
 import { Icon } from './Icon';
 import { backTo } from './page';
 
-/** An event in a day's list. back is the page to return to, if not the calendar. */
-export function EventRow({ event, started, back }: { event: Event; started?: boolean; back?: string }) {
+/** An event in a day's list, which it may have begun before. back is the page to return to. */
+export function EventRow({ event, day, started, back }: { event: Event; day: string; started?: boolean; back: string }) {
+  const continued = event.date < day;
   const style = event.category ? eventCategories[event.category] : noEventCategory;
   return (
     <li className={`flex gap-4 px-5 py-4 border-l-2 ${style.border} hover:bg-raised/50 transition-colors`}>
       <div className="flex flex-col items-end shrink-0 w-16 pt-0.5 tabular-nums">
-        <span className="text-sm font-semibold text-ink">{event.startTime}</span>
+        <span className="text-sm font-semibold text-ink">{continued ? 'Until' : event.startTime}</span>
         <span className="text-xs text-ink-muted mt-0.5 text-right">
           {event.endTime}
-          {event.endDate !== event.date && <> <span className="whitespace-nowrap">+1 day</span></>}
+          {event.endDate !== day && <> <span className="whitespace-nowrap">+1 day</span></>}
         </span>
       </div>
       <div className="flex flex-col items-center shrink-0">
@@ -22,7 +24,7 @@ export function EventRow({ event, started, back }: { event: Event; started?: boo
       </div>
       <div className="flex-1 min-w-0 pb-1">
         <div className="flex items-start gap-2 flex-wrap">
-          <Link to={`/events/${event.id}`} state={back && backTo(back)} className="group/title">
+          <Link to={`/events/${event.id}`} state={backTo(back)} className="group/title">
             <h3 className="font-semibold text-ink-strong leading-snug group-hover/title:text-indigo-ink transition-colors">
               {event.title}
               <Icon name="external" className="inline-block w-3 h-3 ml-1 opacity-0 group-hover/title:opacity-60 -translate-y-px transition-opacity" />
@@ -39,6 +41,9 @@ export function EventRow({ event, started, back }: { event: Event; started?: boo
             </span>
           )}
         </div>
+        {continued && (
+          <p className="mt-1 text-xs text-ink-muted">Continued from {formatDate(event.date, { weekday: 'long' })}, {event.startTime}</p>
+        )}
         {event.location && (
           <div className="flex items-center gap-1 mt-1.5 text-xs text-ink-muted">
             <Icon name="location" className="w-3 h-3 shrink-0" />

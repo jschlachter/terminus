@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Event, Issue } from '../api';
+import { isOn, weekOf } from '../dates';
 import { sam, signedInClient } from '../testing';
 import { CalendarPage } from './CalendarPage';
 import { EventPage } from './EventPage';
@@ -37,8 +38,7 @@ function open(path: string, events: Event[], issues: Issue[] = [], me = sam) {
     const id = url.pathname.match(/^\/api\/events\/(\d+)$/)?.[1];
     if (id) return Response.json(events.find(e => e.id === Number(id)));
     const from = url.searchParams.get('from')!;
-    const to = url.searchParams.get('to')!;
-    return Response.json(events.filter(e => e.date >= from && e.date <= to));
+    return Response.json(events.filter(e => weekOf(from).some(day => isOn(e, day))));
   });
   // jsdom doesn't implement modal dialogs.
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
@@ -92,11 +92,30 @@ test.each([
   expect((await screen.findByText('Today', { selector: 'span' })).previousSibling?.textContent).toBe(day);
 });
 
-test('an event that ends the next day is listed once, and marked', async () => {
-  open('/calendar?date=2026-07-15', [{ ...event(1, 'Release', '2026-07-15'), startTime: '22:00', endDate: '2026-07-16', endTime: '02:00' }]);
-  const row = (await screen.findByRole('link', { name: 'Release' })).closest('li')!;
-  expect(row.textContent).toContain('02:00 +1 day');
-  expect(screen.getAllByText('1 event')).toHaveLength(1);
+const overnight = (title: string, date: string, endDate: string, endTime: string): Event =>
+  ({ ...event(1, title, date), startTime: '22:00', endDate, endTime });
+
+test('an event that ends the next day is listed on both days, and counted once', async () => {
+  open('/calendar?date=2026-07-15', [overnight('Release', '2026-07-15', '2026-07-16', '02:00')]);
+  const rows = (await screen.findAllByRole('link', { name: 'Release' })).map(link => link.closest('li')!.textContent);
+  expect(rows).toEqual([
+    expect.stringMatching(/^22:0002:00 \+1 day/),
+    expect.stringMatching(/^Until02:00Release.*Continued from Wednesday, 22:00/),
+  ]);
+  expect(rows[1]).not.toContain('+1 day');
+  screen.getByText('1 event scheduled');
+});
+
+test('an event that ends at midnight is not on the next day', async () => {
+  open('/calendar?date=2026-07-15', [overnight('Release', '2026-07-15', '2026-07-16', '00:00')]);
+  expect(await screen.findAllByRole('link', { name: 'Release' })).toHaveLength(1);
+});
+
+test('an event from Sunday night is in the next week too, and leads back to it', async () => {
+  const user = open('/calendar?date=2026-07-15', [overnight('Release', '2026-07-12', '2026-07-13', '02:00')]);
+  await user.click(await screen.findByRole('link', { name: 'Release' }));
+  await user.click(await screen.findByRole('link', { name: 'Back to calendar' }));
+  await heading('July 13 – July 17, 2026');
 });
 
 test('going back from an event returns to its week', async () => {

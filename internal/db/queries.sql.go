@@ -374,7 +374,7 @@ func (q *Queries) HasContent(ctx context.Context) (bool, error) {
 
 const listEvents = `-- name: ListEvents :many
 SELECT id, title, starts_at, ends_at, location, category, description, body, created_at, updated_at FROM events
-WHERE ($1::timestamptz IS NULL OR starts_at >= $1)
+WHERE ($1::timestamptz IS NULL OR ends_at > $1)
   AND ($2::timestamptz IS NULL OR starts_at < $2)
 ORDER BY starts_at, id
 `
@@ -384,6 +384,7 @@ type ListEventsParams struct {
 	Before *time.Time
 }
 
+// Events that are going on at any time in the range, even if they began before it.
 func (q *Queries) ListEvents(ctx context.Context, arg ListEventsParams) ([]Event, error) {
 	rows, err := q.db.Query(ctx, listEvents, arg.From, arg.Before)
 	if err != nil {

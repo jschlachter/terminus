@@ -114,7 +114,7 @@ func registerEvents(api huma.API, q *db.Queries) {
 		Method:      http.MethodGet,
 		Path:        "/api/events",
 		Summary:     "List events",
-		Description: "Returns events ordered by start time. Use `from` and `to` to limit the result to events that start in a range of days in your account's time zone.",
+		Description: "Returns events ordered by start time. Use `from` and `to` to limit the result to events that take place in a range of days in your account's time zone, including one that began the day before.",
 		Tags:        tags,
 	}, func(ctx context.Context, in *struct {
 		From string `query:"from" format:"date" doc:"First day to include, in your account's time zone, as YYYY-MM-DD." example:"2026-07-13"`

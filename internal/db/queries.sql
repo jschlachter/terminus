@@ -1,6 +1,7 @@
 -- name: ListEvents :many
+-- Events that are going on at any time in the range, even if they began before it.
 SELECT * FROM events
-WHERE (sqlc.narg('from')::timestamptz IS NULL OR starts_at >= sqlc.narg('from'))
+WHERE (sqlc.narg('from')::timestamptz IS NULL OR ends_at > sqlc.narg('from'))
   AND (sqlc.narg('before')::timestamptz IS NULL OR starts_at < sqlc.narg('before'))
 ORDER BY starts_at, id;
 
