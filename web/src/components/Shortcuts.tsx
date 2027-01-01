@@ -31,7 +31,7 @@ export function useShortcuts(commands: Command[], openCommandMenu: () => void) {
     const target = e.target as HTMLElement;
     if (!singleKeyShortcuts || modifier || other || target.matches('input, textarea, select, [role=menu] *') || target.isContentEditable) return;
     const key = e.key.toLowerCase();
-    if (key === 'c' && e.shiftKey) return; // The others need Shift on some keyboards.
+    if (e.shiftKey && /^[a-z]$/.test(key)) return; // The others need Shift on some keyboards.
     const command = commands.find(command => command.key === key);
     if (!command) return;
     e.preventDefault(); // Otherwise the key is typed into the field that gets focus.

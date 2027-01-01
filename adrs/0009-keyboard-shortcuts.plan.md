@@ -16,6 +16,7 @@ From any page, people can create an issue, search issues, go to another page and
 | --- | --- | --- | --- |
 | `C` | Opens the "New issue" dialog | Ignored | Yes |
 | `/` | Goes to the issue search box | Ignored | Yes |
+| `T` | Goes to Today | Ignored | Yes |
 | `?` | Lists the shortcuts | Ignored | Yes |
 | `⌘K` or `Ctrl+K` | Opens the command menu | Works in fields, ignored in dialogs | No |
 
@@ -35,7 +36,7 @@ The command menu lists: New issue, New event, Search issues, Today, Calendar, Is
 - `C` goes through the same code as the "New issue" button in `QuickAdd.tsx`, including clearing an old error, and keeps the draft.
 - `/` focuses the search box if the issue list is open, keeping its filters. Elsewhere it opens `issuesPath(me)` and focuses the box there. Going back to the list later must not take focus. Prevent the key's default action, so `/` isn't typed.
 - Add a dialog that lists the shortcuts, with the switch for single keys. It saves right away with `usePatchMe` and shows an error in the dialog if that fails. Replace the "Keyboard shortcuts" placeholder in `UserMenu.tsx` with a button that opens it, so it can be reached when the keys are off.
-- **Verify:** tests through the real routes: each key does its job; typing `c`, `/` and `?` in a field only types; keys do nothing behind an open dialog; turning the switch off stops the three keys but not the command menu, and it can be turned on again from the header menu.
+- **Verify:** tests through the real routes: each key does its job; typing `c`, `/` and `?` in a field only types; keys do nothing behind an open dialog; turning the switch off stops the single keys but not the command menu, and it can be turned on again from the header menu.
 
 ### 3. Command menu
 - [x] **Change:** add a component on top of `Modal.tsx`: a text field (`role="combobox"`) above a `listbox`, with `aria-activedescendant` for the selected command. Typing narrows the list to names that contain every word. Up and Down move and wrap, Enter runs, Escape closes, and a click runs. Show each command's key beside it while single keys are on, and say so when nothing matches.

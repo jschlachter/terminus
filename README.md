@@ -13,7 +13,7 @@ Terminus is a self-hosted team calendar and issue tracker. It is a React app ser
 - **Work-week calendar:** meetings, workshops, social events and deadlines grouped by day, with a week picker and the issues due that week.
 - **Issue tracker:** issues with status, priority, category, assignee, due date and tags, a quick way to add one from any page, and a dialog for recording how each was resolved. Status, priority and assignee can be changed without opening the form. The list shows what needs attention first, with search and filters you can bookmark and share.
 - **Your name on issues:** new issues start with your name as the reporter, and "My issues" shows those assigned to your full name. Both fields are free text that anyone can edit.
-- **Keyboard shortcuts:** `C` creates an issue, `/` searches issues and `?` lists the shortcuts. `⌘K` on a Mac, or `Ctrl+K` elsewhere, opens a menu of pages and actions. The list of shortcuts, also in the header menu, can turn the single keys off for your account.
+- **Keyboard shortcuts:** `C` creates an issue, `/` searches issues, `T` opens Today and `?` lists the shortcuts. `⌘K` on a Mac, or `Ctrl+K` elsewhere, opens a menu of pages and actions. The list of shortcuts, also in the header menu, can turn the single keys off for your account.
 - **Light and dark themes:** the app follows your system setting, or pick one in the header menu.
 - **Markdown** in event and issue details.
 - **Documented HTTP API** with a page for trying it out.

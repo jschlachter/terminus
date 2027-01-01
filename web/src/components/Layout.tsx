@@ -53,7 +53,8 @@ function App({ signedOut }: { signedOut: boolean }) {
         if (!focusIssueSearch()) navigate(issuesPath(me), { state: { search: true } });
       },
     },
-    { name: 'Today', run: () => navigate('/today') },
+    // Like a link, it adds no history entry when the page is already open.
+    { name: 'Today', key: 't', run: () => navigate('/today', { replace: pathname === '/today' }) },
     { name: 'Calendar', run: () => navigate('/calendar') },
     { name: 'Issues', run: () => navigate(issuesPath(me)) },
     { name: 'My issues', run: () => navigate(myIssuesPath(me)) },
