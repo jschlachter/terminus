@@ -31,6 +31,7 @@ The command menu lists: New issue, New event, Search issues, Today, Calendar, Is
 
 ### 2. Shortcuts and the list of them
 - [x] **Change:** handle the keys in one `keydown` listener in `App` in `web/src/components/Layout.tsx`, or a component next to it. Match `event.key`, so the layout doesn't matter. Ignore an event that is already handled, repeats, has another modifier, comes from an input, textarea, select or editable element, or happens while a `dialog[open]` exists. Only `⌘K`/`Ctrl+K` skips the field check. On a Mac only `⌘K` counts, as `Ctrl+K` deletes text there.
+- The single keys are also ignored while focus is in an open menu, where a letter looks like a way to choose an item and the item would be gone when focus returns.
 - `C` goes through the same code as the "New issue" button in `QuickAdd.tsx`, including clearing an old error, and keeps the draft.
 - `/` focuses the search box if the issue list is open, keeping its filters. Elsewhere it opens `issuesPath(me)` and focuses the box there. Going back to the list later must not take focus. Prevent the key's default action, so `/` isn't typed.
 - Add a dialog that lists the shortcuts, with the switch for single keys. It saves right away with `usePatchMe` and shows an error in the dialog if that fails. Replace the "Keyboard shortcuts" placeholder in `UserMenu.tsx` with a button that opens it, so it can be reached when the keys are off.

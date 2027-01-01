@@ -29,7 +29,7 @@ export function useShortcuts(commands: Command[], openCommandMenu: () => void) {
     }
 
     const target = e.target as HTMLElement;
-    if (!singleKeyShortcuts || modifier || other || target.matches('input, textarea, select') || target.isContentEditable) return;
+    if (!singleKeyShortcuts || modifier || other || target.matches('input, textarea, select, [role=menu] *') || target.isContentEditable) return;
     const key = e.key.toLowerCase();
     if (key === 'c' && e.shiftKey) return; // The others need Shift on some keyboards.
     const command = commands.find(command => command.key === key);

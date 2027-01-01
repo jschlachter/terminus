@@ -102,6 +102,15 @@ test('shortcuts do nothing behind an open dialog', async () => {
   await at('/today');
 });
 
+test('the single keys do nothing while focus is in an open menu', async () => {
+  const { user, at } = await open();
+  await user.click(button('Open navigation menu'));
+  screen.getByRole('menuitem', { name: 'Command menu' }).focus();
+  await user.keyboard('c/?');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  await at('/today');
+});
+
 test('browser shortcuts that share a letter are left alone', async () => {
   const { user } = await open();
   await user.keyboard('{Control>}c{/Control}{Meta>}c{/Meta}{Alt>}c{/Alt}{Meta>}k{/Meta}');

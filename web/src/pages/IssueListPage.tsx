@@ -157,7 +157,7 @@ export function IssueListPage() {
           placeholder="Search issues"
           defaultValue={search}
           onChange={e => update({ q: e.target.value.trim() ? e.target.value : undefined }, true)}
-          className={`${controlClass} col-span-2 sm:basis-full min-w-0 placeholder-ink-muted`}
+          className={`${controlClass} scroll-mt-28 col-span-2 sm:basis-full min-w-0 placeholder-ink-muted`}
         />
         <Select label="Status" value={filters.status ?? ''} onChange={value => update({ status: value || undefined })}>
           {Object.entries(statusOptions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
