@@ -62,4 +62,5 @@ type User struct {
 	IssueView    string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+	TimeZone     string
 }

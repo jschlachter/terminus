@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { useMe } from '../api';
 import { addDays, today } from '../dates';
 import { Icon } from './Icon';
 
 const arrowClass = 'flex items-center justify-center w-8 h-8 rounded-lg bg-raised text-ink-muted hover:text-ink-strong transition-colors shrink-0';
 
 export function WeekPicker({ date, label, onChange }: { date: string; label: string; onChange: (date: string) => void }) {
+  const { timeZone } = useMe();
   // Typing a date passes through other valid dates, such as the year 0002, so
   // keep what is typed here and navigate once it settles.
   const [typed, setTyped] = useState(date);
@@ -32,7 +34,7 @@ export function WeekPicker({ date, label, onChange }: { date: string; label: str
       </div>
       <button
         className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-ink border border-indigo-500/30 hover:bg-indigo-500/30 transition-colors shrink-0"
-        onClick={() => onChange(today())}
+        onClick={() => onChange(today(timeZone))}
       >
         Today
       </button>

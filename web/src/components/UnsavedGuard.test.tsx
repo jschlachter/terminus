@@ -13,7 +13,7 @@ import { Layout } from './Layout';
 
 const stamps = { createdAt: '2026-07-18T14:30:00Z', updatedAt: '2026-07-18T14:30:00.000001Z' };
 const issue: Issue = { id: 1, title: 'Broken', date: '2026-07-18', status: 'open', tags: ['printer', 'lobby'], ...stamps };
-const event: Event = { id: 1, title: 'Demo', date: '2026-07-16', startTime: '10:00', endTime: '11:00', ...stamps };
+const event: Event = { id: 1, title: 'Demo', date: '2026-07-16', startTime: '10:00', endDate: '2026-07-16', endTime: '11:00', timeZone: 'America/Chicago', ...stamps };
 
 /** The status that saving answers with. */
 let saveStatus: number;

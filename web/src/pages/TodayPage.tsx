@@ -5,21 +5,23 @@ import { EventRow } from '../components/EventRow';
 import { Icon } from '../components/Icon';
 import { IssueRow, StatusBadge } from '../components/IssueRow';
 import { backTo, Nothing, PageTitle, Section } from '../components/page';
-import { formatDate, timeAgo, timeNow, today } from '../dates';
+import { addDays, formatDate, timeAgo, timeNow, today } from '../dates';
 import { needsAttention, recentlyChanged } from '../issues';
 import { fullName } from '../me';
 
 const back = backTo('/today');
 
 export function TodayPage() {
-  const date = today();
-  const now = timeNow();
-  const myName = fullName(useMe());
+  const me = useMe();
+  const date = today(me.timeZone);
+  const now = `${date} ${timeNow(me.timeZone)}`;
+  const myName = fullName(me);
   // Render after every refresh, even one without changes, so that events end and the day changes on time.
-  const events = useQuery({ ...eventsQuery(date, date), notifyOnChangeProps: 'all' });
+  // Yesterday's events may still be going.
+  const events = useQuery({ ...eventsQuery(addDays(date, -1), date), notifyOnChangeProps: 'all' });
   const issues = useQuery({ ...issuesQuery, notifyOnChangeProps: 'all' });
 
-  const remaining = events.data?.filter(event => event.endTime > now);
+  const remaining = events.data?.filter(event => `${event.endDate} ${event.endTime}` > now);
   const attention = needsAttention(issues.data ?? [], date);
   const isMine = (issue: Issue) => issue.assignee?.toLowerCase() === myName.toLowerCase();
 
@@ -37,10 +39,10 @@ export function TodayPage() {
       <Section title="Events" link={<Link to="/calendar" className={linkClass}>Calendar →</Link>} query={events}>
         {remaining?.length ? (
           <ul className="rounded-2xl border border-line overflow-hidden divide-y divide-line bg-surface/20">
-            {remaining.map(event => <EventRow key={event.id} event={event} started={event.startTime <= now} back="/today" />)}
+            {remaining.map(event => <EventRow key={event.id} event={event} started={`${event.date} ${event.startTime}` <= now} back="/today" />)}
           </ul>
         ) : (
-          <Nothing>{events.data?.length ? 'No more events today.' : 'No events today.'}</Nothing>
+          <Nothing>{events.data?.some(event => event.date === date) ? 'No more events today.' : 'No events today.'}</Nothing>
         )}
       </Section>
 

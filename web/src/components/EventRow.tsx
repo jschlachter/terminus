@@ -11,7 +11,10 @@ export function EventRow({ event, started, back }: { event: Event; started?: boo
     <li className={`flex gap-4 px-5 py-4 border-l-2 ${style.border} hover:bg-raised/50 transition-colors`}>
       <div className="flex flex-col items-end shrink-0 w-16 pt-0.5 tabular-nums">
         <span className="text-sm font-semibold text-ink">{event.startTime}</span>
-        <span className="text-xs text-ink-muted mt-0.5">{event.endTime}</span>
+        <span className="text-xs text-ink-muted mt-0.5 text-right">
+          {event.endTime}
+          {event.endDate !== event.date && <> <span className="whitespace-nowrap">+1 day</span></>}
+        </span>
       </div>
       <div className="flex flex-col items-center shrink-0">
         <div className={`w-2 h-2 rounded-full mt-1.5 ring-2 ring-page ${style.dot}`} />

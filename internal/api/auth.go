@@ -38,6 +38,7 @@ type Registration struct {
 	Password   string `json:"password" minLength:"12" maxLength:"128" doc:"Password, from 12 to 128 characters." example:"copper lantern drifts north"`
 	SignupCode string `json:"signupCode,omitempty" doc:"The team's sign-up code. Only needed if the server has one." example:"blue-harbor"`
 	Theme      string `json:"theme,omitempty" enum:"system,light,dark" default:"system" doc:"Color theme to start with." example:"dark"`
+	TimeZone   string `json:"timeZone,omitempty" doc:"IANA time zone to start with, usually the browser's. US Central (America/Chicago) is used if it is left out or unknown." example:"America/New_York"`
 }
 
 // Credentials are what someone signs in with.
@@ -68,6 +69,11 @@ const (
 type session struct {
 	user      db.User
 	tokenHash []byte
+}
+
+// zone is the time zone that the user sees event times in.
+func (s session) zone() *time.Location {
+	return zoneOrCentral(s.user.TimeZone)
 }
 
 // currentSession must only be used in operations that require signing in.
@@ -232,6 +238,7 @@ func registerAuth(api huma.API, a *accounts) {
 			LastName:     strings.TrimSpace(in.Body.LastName),
 			PasswordHash: auth.HashPassword(in.Body.Password),
 			Theme:        in.Body.Theme,
+			TimeZone:     zoneOrCentral(in.Body.TimeZone).String(),
 		})
 		if err != nil {
 			return nil, userError(err)

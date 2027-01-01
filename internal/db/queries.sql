@@ -58,8 +58,8 @@ DELETE FROM issues WHERE id = $1;
 SELECT (EXISTS (SELECT 1 FROM events) OR EXISTS (SELECT 1 FROM issues))::boolean AS has_content;
 
 -- name: CreateUser :one
-INSERT INTO users (username, email, first_name, last_name, password_hash, theme)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO users (username, email, first_name, last_name, password_hash, theme, time_zone)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- name: GetUserByLogin :one
@@ -75,6 +75,7 @@ SET email = COALESCE(sqlc.narg('email'), email),
     theme = COALESCE(sqlc.narg('theme'), theme),
     start_page = COALESCE(sqlc.narg('start_page'), start_page),
     issue_view = COALESCE(sqlc.narg('issue_view'), issue_view),
+    time_zone = COALESCE(sqlc.narg('time_zone'), time_zone),
     updated_at = now()
 WHERE id = sqlc.arg('id')
 RETURNING *;

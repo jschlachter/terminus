@@ -42,6 +42,7 @@ export function RegisterPage() {
               password,
               signupCode: optional(data, 'signupCode'),
               theme: currentTheme(),
+              timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             },
             { onSuccess: () => navigate('/profile', { replace: true, state: { welcome: true } }) },
           )

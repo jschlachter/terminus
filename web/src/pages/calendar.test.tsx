@@ -1,9 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Event, Issue } from '../api';
+import { sam, signedInClient } from '../testing';
 import { CalendarPage } from './CalendarPage';
 import { EventPage } from './EventPage';
 import { IssuePage } from './IssuePage';
@@ -11,11 +12,12 @@ import { NewEventPage } from './NewEventPage';
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
 const event = (id: number, title: string, date: string): Event => ({
-  id, title, date, startTime: '09:00', endTime: '10:00',
+  id, title, date, startTime: '09:00', endDate: date, endTime: '10:00', timeZone: 'America/Chicago',
   createdAt: '2026-07-01T09:00:00-05:00', updatedAt: '2026-07-01T09:00:00-05:00',
 });
 
@@ -25,7 +27,7 @@ const issue = (id: number, dueDate: string): Issue => ({
 });
 
 /** Opens the app at a path, with an API that holds these events and issues. */
-function open(path: string, events: Event[], issues: Issue[] = []) {
+function open(path: string, events: Event[], issues: Issue[] = [], me = sam) {
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const url = new URL(input, 'http://localhost');
     if (init?.method === 'DELETE') return new Response(null, { status: 204 });
@@ -54,7 +56,7 @@ function open(path: string, events: Event[], issues: Issue[] = []) {
     { initialEntries: [path] },
   );
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={signedInClient(me)}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
@@ -78,6 +80,23 @@ test('a week without weekend events shows Monday to Friday', async () => {
   expect(screen.queryByText('Saturday, Jul 18')).toBeNull();
   expect(screen.queryByText('Next week')).toBeNull();
   await heading('July 13 – July 17, 2026');
+});
+
+test.each([
+  ['America/Chicago', 'Wednesday, Jul 15'],
+  ['Asia/Kolkata', 'Thursday, Jul 16'],
+])('in %s, %s is today', async (timeZone, day) => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime('2026-07-15T14:30:00-05:00');
+  open('/calendar', [], [], { ...sam, timeZone });
+  expect((await screen.findByText('Today', { selector: 'span' })).previousSibling?.textContent).toBe(day);
+});
+
+test('an event that ends the next day is listed once, and marked', async () => {
+  open('/calendar?date=2026-07-15', [{ ...event(1, 'Release', '2026-07-15'), startTime: '22:00', endDate: '2026-07-16', endTime: '02:00' }]);
+  const row = (await screen.findByRole('link', { name: 'Release' })).closest('li')!;
+  expect(row.textContent).toContain('02:00 +1 day');
+  expect(screen.getAllByText('1 event')).toHaveLength(1);
 });
 
 test('going back from an event returns to its week', async () => {
